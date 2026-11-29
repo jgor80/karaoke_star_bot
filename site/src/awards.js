@@ -56,8 +56,10 @@
   }
 
   // ---------- crowd meter (applause loudness after each song, see crowd_api.js) ----------
-  // A song's score is how many dB the applause rose over the room's chatter. Shown as 0-10: 25 dB over = 10.
-  const CROWD_DB_PER_POINT = 2.5, CROWD_MIN_DB = 6; // below 6 dB over chatter nobody really clapped
+  // A song's score is how many dB the applause rose over the room's chatter. Shown as 0-10: 10 dB over = 10.
+  // 1 dB a point since the first real night (2026-11-22): songs scored 0-9.4 dB over, so 2.5 dB a point topped out at 4/10.
+  // Keep CROWD_DB_PER_POINT in league_api.js, report_api.js and picker.js the same.
+  const CROWD_DB_PER_POINT = 1, CROWD_MIN_DB = 6; // below 6 dB over chatter nobody really clapped
   const crowdScore = (db) => Math.max(0, Math.min(10, Math.round(Number(db) / CROWD_DB_PER_POINT)));
   const crowdOf = (reax, p) => (reax && reax.crowd && p && p.uuid && reax.crowd.get(p.uuid)) || null;
   function crowdAwards(rows, reax, season) {
@@ -112,11 +114,19 @@
   // fun.js didn't load and names weren't merged first.
   let HOST = "";
   const norm = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  // True when a and b differ by exactly one added, dropped or changed letter (same as fun.js).
+  function oneEdit(a, b) {
+    if (a === b || Math.abs(a.length - b.length) > 1) return false;
+    if (a.length < b.length) [a, b] = [b, a];
+    let i = 0; while (i < b.length && a[i] === b[i]) i++;
+    return a.length === b.length ? a.slice(i + 1) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i);
+  }
   function setHost(name) { HOST = norm(name); }
   function isHost(name) {
     if (!HOST || !name) return false;
     const s = String(name), paren = /\(([^)]+)\)/.exec(s);
-    return norm(s) === HOST || norm(s.replace(/\([^)]*\)/g, " ")) === HOST || (!!paren && norm(paren[1]) === HOST);
+    const same = (x) => x === HOST || (HOST.length >= 8 && oneEdit(x, HOST)); // "blacher jeff" is still the host
+    return same(norm(s)) || same(norm(s.replace(/\([^)]*\)/g, " "))) || (!!paren && same(norm(paren[1])));
   }
 
   function groupSize(name) {
