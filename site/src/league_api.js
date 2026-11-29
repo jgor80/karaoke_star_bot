@@ -29,7 +29,7 @@ export async function handleLeague(req, env, ctx, url) {
     q("SELECT s.uuid, s.over FROM crowd_scores s JOIN plays p ON p.uuid = s.uuid WHERE s.over IS NOT NULL AND p.night >= ?1 AND p.night < ?2", month + "-01", month + "-32"),
     q("SELECT play_uuid AS uuid, count(DISTINCT device_id) AS n FROM reactions WHERE night >= ?1 AND night < ?2 AND reaction IN (" + HYPE.map(() => "?").join(",") + ") GROUP BY play_uuid", month + "-01", month + "-32", ...HYPE),
   ]);
-  const cBy = new Map(crowd.map((c) => [c.uuid, Math.round(Math.max(0, Math.min(10, Number(c.over) / 2.5)) * 10) / 10]));
+  const cBy = new Map(crowd.map((c) => [c.uuid, Math.round(Math.max(0, Math.min(10, Number(c.over) / 1)) * 10) / 10])); // 1 dB a point, like awards.js
   const hBy = new Map(hype.map((h) => [h.uuid, Number(h.n) || 0]));
   // Singers who asked to be removed show as their label here too, per bar (privacy_api.js).
   const erasedBy = new Map(await Promise.all(VENUES.map(async (v) => [v.slug, await erasedSingers(env, v).catch(() => [])])));

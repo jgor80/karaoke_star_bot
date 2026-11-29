@@ -242,13 +242,26 @@
   // "Bleacher Jeff (fin)" or "Vincent Vega (Bleacher Jeff)". canonicalize() rewrites p.singer to one name per
   // person and keeps the original in p.as_typed. Groups and tables are left alone (their parts are credited in people()).
   const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  // True when a and b differ by exactly one added, dropped or changed letter.
+  function oneEdit(a, b) {
+    if (a === b || Math.abs(a.length - b.length) > 1) return false;
+    if (a.length < b.length) [a, b] = [b, a];
+    let i = 0; while (i < b.length && a[i] === b[i]) i++;
+    return a.length === b.length ? a.slice(i + 1) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i);
+  }
   function canonicalize(plays) {
     const counts = new Map(); // norm(base) -> Map(spelling -> n)
     const baseOf = (s) => clean((s || "").replace(/\([^)]*\)/g, " "));
     const parenOf = (s) => { const m = /\(([^)]+)\)/.exec(s || ""); return m ? clean(m[1]) : null; };
     plays.forEach((p) => { const s = clean(p.singer); if (!s || isGroup(s) || /\(/.test(s)) return;
       const k = norm(s); const m = counts.get(k) || new Map(); m.set(s, (m.get(s) || 0) + 1); counts.set(k, m); });
-    const display = (k) => { const m = counts.get(k); return m ? [...m.entries()].sort((a, b) => b[1] - a[1] || (b[0] !== b[0].toLowerCase()) - (a[0] !== a[0].toLowerCase()))[0][0] : null; };
+    // One-letter typos of a longer name ("blacher jeff" for "Bleacher Jeff") join the spelling used more often.
+    // Only names of 8+ letters, so short different names like Kyle and Kylie stay apart.
+    const total = (k) => [...(counts.get(k) || new Map()).values()].reduce((a, b) => a + b, 0), alias = new Map();
+    [...counts.keys()].forEach((k) => { if (k.length < 8) return;
+      const to = [...counts.keys()].filter((j) => j !== k && oneEdit(j, k) && total(j) > total(k)).sort((a, b) => total(b) - total(a))[0];
+      if (to) alias.set(k, to); });
+    const display = (k0) => { const k = alias.get(k0) || k0, m = counts.get(k); return m ? [...m.entries()].sort((a, b) => b[1] - a[1] || (b[0] !== b[0].toLowerCase()) - (a[0] !== a[0].toLowerCase()))[0][0] : null; };
     plays.forEach((p) => {
       const s = clean(p.singer); p.as_typed = p.singer;
       if (!s || isGroup(baseOf(s))) return;
@@ -349,5 +362,5 @@
       .sort((a, b) => b.have / b.need - a.have / a.need);
   }
 
-  global.KaraokeFun = { GENRES, genresOf, favoriteBands, BADGES, DARES, badgesAll, unlockedOn, daresStatus, daresFor, watchSong, people, canonicalize, seasonAwards, badgeBook, progress, streakOf, hotStreaks, weekOf, personKey: (s) => key(s) };
+  global.KaraokeFun = { oneEdit, GENRES, genresOf, favoriteBands, BADGES, DARES, badgesAll, unlockedOn, daresStatus, daresFor, watchSong, people, canonicalize, seasonAwards, badgeBook, progress, streakOf, hotStreaks, weekOf, personKey: (s) => key(s) };
 })(typeof window !== "undefined" ? window : globalThis);

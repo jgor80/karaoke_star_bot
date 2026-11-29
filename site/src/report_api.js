@@ -17,6 +17,15 @@ const COMPARE_N = 4;      // compare with the average of this many nights before
 const SEND_HOUR = 11;     // push the report at 11am (venue time) the day after a night
 const pkey = (s) => String(s || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]/g, "");
 const isGroup = (s) => /^table\s*\d+/i.test(s || "") || /\s*(?:,|&|\/|\band\b|\+)\s*/i.test(String(s || "").trim());
+// True when a and b differ by exactly one added, dropped or changed letter ("blacherjeff" vs "bleacherjeff").
+function oneEdit(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  if (a.length < b.length) [a, b] = [b, a];
+  let i = 0; while (i < b.length && a[i] === b[i]) i++;
+  return a.length === b.length ? a.slice(i + 1) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i);
+}
+// The host's name typed with one wrong letter is still the host (names of 8+ letters only).
+const hostish = (k, host) => !!host && (k === host || (host.length >= 8 && oneEdit(k, host)));
 const partsOf = (s) => isGroup(s) ? String(s).split(/\s*(?:,|&|\/|\band\b|\+)\s*/i).map(pkey).filter(Boolean) : [pkey(s)].filter(Boolean);
 
 const hourOf = (ts, tz) => Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date(ts * 1000))) % 24;
@@ -30,13 +39,13 @@ async function hostKeyOf(env, venue) {
 // Everything the report needs from one night's rows. People are counted by name parts, so "Dave & Sue" counts both.
 function nightStats(rows, before, host, tz) {
   const ppl = new Set(), guests = new Set();
-  rows.forEach((p) => partsOf(p.singer).forEach((k) => { ppl.add(k); if (k !== host) guests.add(k); }));
+  rows.forEach((p) => partsOf(p.singer).forEach((k) => { ppl.add(k); if (!hostish(k, host)) guests.add(k); }));
   const seen = new Set(); before.forEach((p) => partsOf(p.singer).forEach((k) => seen.add(k)));
   const first = rows[0], last = rows[rows.length - 1];
   const span = rows.length ? Math.max(0, last.played_at + (Number(last.length_s) || 240) - first.played_at) : 0;
   const hours = {}; rows.forEach((p) => { const h = hourOf(p.played_at, tz); hours[h] = (hours[h] || 0) + 1; });
   const busiest = Object.entries(hours).sort((a, b) => b[1] - a[1])[0];
-  const hostSongs = rows.filter((p) => partsOf(p.singer).includes(host)).length;
+  const hostSongs = rows.filter((p) => partsOf(p.singer).some((k) => hostish(k, host))).length;
   return {
     songs: rows.length,
     guest_songs: rows.length - hostSongs,
@@ -80,22 +89,26 @@ async function buildReport(env, venue, url) {
   const stats = nightStats(rows, before, host, venue.tz);
 
   // Regulars: guests who sang on 2+ of the 4 nights before. How many came back, and how many of last week's singers returned.
-  const prev = nights.slice(Math.max(0, idx - COMPARE_N), idx);
+  // Compare with the bar's same night of the week (Sunday with Sundays), so a one-off party night like a
+  // Saturday Halloween show doesn't skew "last week" and the averages. Falls back to any nights before.
+  const dow = (n) => new Date(n + "T12:00:00Z").getUTCDay();
+  const sameDay = nights.slice(0, idx).filter((n) => dow(n) === dow(night));
+  const prev = (sameDay.length ? sameDay : nights.slice(0, idx)).slice(-COMPARE_N);
   const tonightPpl = new Set(); rows.forEach((p) => partsOf(p.singer).forEach((k) => tonightPpl.add(k)));
   const nightsOf = new Map();
-  prev.forEach((n) => new Set(byNight.get(n).flatMap((p) => partsOf(p.singer))).forEach((k) => { if (k !== host) nightsOf.set(k, (nightsOf.get(k) || 0) + 1); }));
+  prev.forEach((n) => new Set(byNight.get(n).flatMap((p) => partsOf(p.singer))).forEach((k) => { if (!hostish(k, host)) nightsOf.set(k, (nightsOf.get(k) || 0) + 1); }));
   const regulars = [...nightsOf.entries()].filter(([, c]) => c >= 2).map(([k]) => k);
   stats.regulars = regulars.length;
   stats.regulars_came = regulars.filter((k) => tonightPpl.has(k)).length;
-  const lastWeek = prev.length ? new Set(byNight.get(prev[prev.length - 1]).flatMap((p) => partsOf(p.singer)).filter((k) => k !== host)) : null;
+  const lastWeek = prev.length ? new Set(byNight.get(prev[prev.length - 1]).flatMap((p) => partsOf(p.singer)).filter((k) => !hostish(k, host))) : null;
   stats.last_week_back = lastWeek && lastWeek.size ? Math.round((100 * [...lastWeek].filter((k) => tonightPpl.has(k)).length) / lastWeek.size) : null;
 
-  // Crowd: applause scores (0-10, 2.5 dB per point like the site) and phones taking part.
+  // Crowd: applause scores (0-10, 1 dB per point like the site) and phones taking part.
   const uuids = rows.map((p) => p.uuid);
   const inList = uuids.map(() => "?").join(",");
   const q = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).all().catch(() => ({ results: [] }))).results;
   const crowd = uuids.length ? await q("SELECT over FROM crowd_scores WHERE over IS NOT NULL AND uuid IN (" + inList + ")", ...uuids) : [];
-  const scores = crowd.map((c) => Math.max(0, Math.min(10, Number(c.over) / 2.5)));
+  const scores = crowd.map((c) => Math.max(0, Math.min(10, Number(c.over) / 1)));
   stats.applause_avg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
   stats.big_ovations = scores.filter((s) => s >= 7).length;
   const [rx] = await q("SELECT count(*) AS taps, count(DISTINCT device_id) AS phones FROM reactions WHERE venue = ?1 AND night = ?2", venue.slug, night);
@@ -112,7 +125,7 @@ async function buildReport(env, venue, url) {
   const compare = prev.length ? { nights: prev.length, songs: avg((s) => s.songs), guest_songs: avg((s) => s.guest_songs), singers: avg((s) => s.singers), first_timers: avg((s) => s.first_timers), hours_singing: avg((s) => s.hours_singing) } : null;
 
   // Season to date: total nights, songs and different guests ever.
-  const everyone = new Set(); all.filter((p) => p.night <= night).forEach((p) => partsOf(p.singer).forEach((k) => { if (k !== host) everyone.add(k); }));
+  const everyone = new Set(); all.filter((p) => p.night <= night).forEach((p) => partsOf(p.singer).forEach((k) => { if (!hostish(k, host)) everyone.add(k); }));
   const season = { nights: idx + 1, songs: all.filter((p) => p.night <= night).length, guests: everyone.size, since: nights[0] };
   return json({ venue: venue.name, slug: venue.slug, night, nights, stats, compare, season }, 200, "public, max-age=60");
 }

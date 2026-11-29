@@ -18,7 +18,8 @@
 
   // One entry per song sung here: how often, the applause (0-10) and hype per time it was sung.
   function songStats(plays, reax, crowd) {
-    const score = new Map((crowd || []).map((c) => [c.play, Math.max(0, Math.min(10, Number(c.db) / 2.5))]));
+    // 1 dB over the room's chatter = 1 point, like awards.js CROWD_DB_PER_POINT.
+    const score = new Map((crowd || []).map((c) => [c.play, Math.max(0, Math.min(10, Number(c.db) / 1))]));
     const by = new Map();
     plays.forEach((p) => {
       if (!p.title) return;
