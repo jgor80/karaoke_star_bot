@@ -100,7 +100,7 @@ export async function handleDemoApi(name, req, url, real) {
     for (const p of list) {
       const r = rng(Number(String(p.uuid).replace(/\D/g, "").slice(-9)) || 7), done = p.played_at + p.length_s < now;
       for (const k of RX) if (r() < 0.45) { const n = 1 + Math.floor(r() * 7); reactions.push({ play: p.uuid, r: k, n, taps: n + Math.floor(r() * 4) }); }
-      if (done && r() < 0.8) crowd.push({ play: p.uuid, db: Math.round((4 + r() * 18) * 10) / 10, at: p.played_at + p.length_s + 60 });
+      if (done && r() < 0.8) crowd.push({ play: p.uuid, db: Math.round((2 + r() * 7.5) * 10) / 10, at: p.played_at + p.length_s + 60 });
     }
     for (const n of new Set(list.map((p) => p.night))) for (const who of REACTORS) reactors.push({ night: n, who, r: pick(rng(who.length * 97), RX), n: 3 + who.length });
     return json({
