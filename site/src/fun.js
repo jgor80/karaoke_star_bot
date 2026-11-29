@@ -362,5 +362,5 @@
       .sort((a, b) => b.have / b.need - a.have / a.need);
   }
 
-  global.KaraokeFun = { oneEdit, GENRES, genresOf, favoriteBands, BADGES, DARES, badgesAll, unlockedOn, daresStatus, daresFor, watchSong, people, canonicalize, seasonAwards, badgeBook, progress, streakOf, hotStreaks, weekOf, personKey: (s) => key(s) };
+  global.KaraokeFun = { GENRES, genresOf, favoriteBands, BADGES, DARES, badgesAll, unlockedOn, daresStatus, daresFor, watchSong, people, canonicalize, seasonAwards, badgeBook, progress, streakOf, hotStreaks, weekOf, personKey: (s) => key(s) };
 })(typeof window !== "undefined" ? window : globalThis);
