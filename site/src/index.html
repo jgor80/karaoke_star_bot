@@ -984,6 +984,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   <div class="tip-zelle" id="fp-zelle" hidden><span><small>Zelle to</small><b id="fp-zelle-to"></b></span></div>
   <a class="act" id="fp-pay" href="#" target="_blank" rel="noopener">Pay</a>
   <p class="fp-err" id="fp-err" role="status" aria-live="polite"></p>
+  <p class="small" id="fp-next" style="margin:0 0 8px" hidden></p>
   <p class="muted small" style="margin:0 0 12px">The order of the line is always at the KJ’s discretion. A fast pass moves you up a few spots, not always to next. Not on tonight? Ask the host about your tip at the booth.</p>
   <div class="btns" style="justify-content:center"><button class="act ghost" id="fp-close" type="button">Close</button></div>
 </dialog>
@@ -2290,10 +2291,19 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     $("tip-how").textContent = w.how + (window.OKE_APP ? "" : " Perks are up to the host.");
     $("tips").replaceChildren(...tipMenu().map((t) => {
       let a;
+      // "Bump me up the list" is the same thing as the ⚡ fast pass (Jeff, 2026-11-29): show it as the fast pass, at the
+      // fast pass price, and open the fast pass dialog so the host gets the name and can tap Paid.
+      if (isBumpTip(t) && fastPassOn()) {
+        a = el("button", "tip-item"); a.type = "button";
+        a.onclick = () => { tipDlg.close(); openFastPass(); };
+        const mid = el("span"); mid.append(el("b", null, "Fast pass"), el("small", null, "Moves you up a few spots (host’s call)"));
+        a.append(el("span", "te", "⚡"), mid, el("span", "ta", "$" + money(tips.fastpass)));
+        return a;
+      }
       if (w.link) { a = el("a", "tip-item"); a.href = w.link(h, t); a.target = "_blank"; a.rel = "noopener"; }
       else { a = el("button", "tip-item"); a.type = "button"; a.onclick = () => copyZelle(t); }
       const mid = el("span"); mid.append(el("b", null, t.label)); if (t.note) mid.append(el("small", null, t.note));
-      a.append(el("span", "te", t.emoji || "💸"), mid, el("span", "ta", t.amount ? "$" + money(t.amount) : "You pick"));
+      a.append(el("span", "te", t.emoji || (t === nextTip() ? "⏭️" : "💸")), mid, el("span", "ta", t.amount ? "$" + money(t.amount) : "You pick"));
       return a;
     }));
   }
@@ -2350,8 +2360,14 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     if (w.link) { pay.href = w.link(h, { emoji: "⚡", label: "Fast pass for " + (name || "me"), amount: amt }); pay.textContent = "Pay $" + money(amt) + " with " + w.name; }
     else { pay.href = "#"; pay.textContent = "Copy Zelle and ask for it ($" + money(amt) + ")"; }
   }
+  // A tip menu item that is the plain fast pass ("Bump me up the list"), and the bigger "you're next" tier if the host has one.
+  function isBumpTip(t) { return !!t && /\bbump\b|move me up|fast ?pass/i.test(t.label || "") && !/\bnext\b/i.test(t.label || "") && (!t.amount || Number(t.amount) <= Number(tips.fastpass)); }
+  function nextTip() { return ((tips && tips.menu) || []).find((t) => /\bnext\b/i.test(t.label || "") && Number(t.amount) > Number(tips.fastpass)) || null; }
   function openFastPass() {
     if (!fastPassOn()) return;
+    const nt = nextTip();
+    $("fp-next").hidden = !nt;
+    $("fp-next").textContent = nt ? "Want to go next, or close to next? That’s the $" + money(nt.amount) + " tip on the Tip menu." : "";
     const m = myFastPass();
     $("fp-name").value = (m && m.name) || tipName();
     $("fp-err").textContent = ""; renderFastPass(); fpDlg.showModal();
