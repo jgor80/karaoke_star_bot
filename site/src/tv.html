@@ -203,35 +203,55 @@ body.embed header { grid-template-columns: minmax(0, 1fr) auto; }
    sign-up and a countdown to the end of the night. */
 body { grid-template-columns: minmax(0, 1fr) auto; }
 header { grid-column: 1 / -1; }
-.line-tv { width: calc(44 * var(--u)); border-left: 2px solid var(--line); padding: calc(2.6 * var(--u)) calc(3 * var(--u)) calc(4.6 * var(--u));
-  display: flex; flex-direction: column; gap: calc(1.4 * var(--u)); min-height: 0; overflow: hidden; background: rgba(0, 0, 0, .14); }
+.line-tv { width: calc(44 * var(--u)); border-left: 2px solid var(--line); padding: calc(2.2 * var(--u)) calc(3 * var(--u)) calc(4.6 * var(--u));
+  display: flex; flex-direction: column; gap: calc(1.1 * var(--u)); min-height: 0; overflow: hidden; background: rgba(0, 0, 0, .14); }
 .line-tv > * { flex-shrink: 0; }
 .line-tv h2 { margin: 0; }
 .line-tv .ln-stats { display: grid; grid-template-columns: 1fr 1fr; gap: calc(1.2 * var(--u)); }
 .line-tv .ln-stats div { background: var(--panel); border: 2px solid var(--line); border-radius: calc(1.6 * var(--u)); padding: calc(1 * var(--u)) calc(1.4 * var(--u));
   font-family: var(--f-mono); font-size: calc(1.6 * var(--u)); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); line-height: 1.25; }
 .line-tv .ln-stats strong { display: block; font-family: var(--f-display); font-weight: 400; font-size: calc(4 * var(--u)); color: var(--ink); letter-spacing: 0; line-height: 1.1; white-space: nowrap; }
-.line-tv ol { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(.7 * var(--u)); min-height: 0; }
+.line-tv ol { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(.45 * var(--u)); min-height: 0; }
 .line-tv li { display: grid; grid-template-columns: calc(4 * var(--u)) minmax(0, 1fr) auto; align-items: baseline; gap: calc(1.2 * var(--u));
-  background: var(--panel); border: 2px solid var(--line); border-radius: calc(1.4 * var(--u)); padding: calc(.7 * var(--u)) calc(1.6 * var(--u)); }
+  background: var(--panel); border: 2px solid var(--line); border-radius: calc(1.2 * var(--u)); padding: calc(.35 * var(--u)) calc(1.6 * var(--u)); }
+/* After the first three, rows get a little smaller so more names fit above the countdown. */
+.line-tv li:nth-child(n+4) { padding-top: calc(.15 * var(--u)); padding-bottom: calc(.15 * var(--u)); }
+.line-tv li:nth-child(n+4) .nm { font-size: calc(2.35 * var(--u)); }
+.line-tv li:nth-child(n+4) .n { font-size: calc(2.1 * var(--u)); }
+.line-tv li:nth-child(n+4) .w { font-size: calc(1.85 * var(--u)); }
 .line-tv li:first-child { border-color: var(--hot); background: linear-gradient(90deg, var(--hot-soft), var(--panel) 75%); }
-.line-tv li .n { font-family: var(--f-display); font-size: calc(2.6 * var(--u)); color: var(--gold); }
-.line-tv li .nm { font-size: calc(2.9 * var(--u)); font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line-tv li .n { font-family: var(--f-display); font-size: calc(2.4 * var(--u)); color: var(--gold); }
+.line-tv li .nm { font-size: calc(2.7 * var(--u)); font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .line-tv li .w { font-family: var(--f-mono); font-size: calc(2.1 * var(--u)); color: var(--hot); white-space: nowrap; }
 .line-tv li.late { opacity: .55; border-style: dashed; }
 .line-tv li.late .w { color: var(--muted); }
+.line-tv h2 small { margin-left: calc(1.2 * var(--u)); }
+.line-tv .ln-wait { margin: calc(-.4 * var(--u)) 0 0; font-size: calc(2.3 * var(--u)); font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line-tv .ln-wait strong { color: var(--hot); }
 .line-tv .ln-more { font-size: calc(2.2 * var(--u)); color: var(--ink); font-weight: 700; margin: 0; }
-.line-tv .ln-fp { font-size: calc(2 * var(--u)); font-weight: 700; color: var(--gold); border: 2px dashed var(--gold); border-radius: calc(1.4 * var(--u)); padding: calc(.8 * var(--u)) calc(1.2 * var(--u)); margin: 0; line-height: 1.3; }
-.line-tv .ln-note { font-size: calc(1.8 * var(--u)); color: var(--muted); margin: 0; line-height: 1.3; }
+.line-tv .ln-fp { font-size: calc(1.8 * var(--u)); font-weight: 700; color: var(--gold); border: 2px dashed var(--gold); border-radius: calc(1.2 * var(--u)); padding: calc(.5 * var(--u)) calc(1.1 * var(--u)); margin: 0; line-height: 1.3; }
+.line-tv .ln-note { font-size: calc(1.55 * var(--u)); color: var(--muted); margin: 0; line-height: 1.3; }
 .line-tv .ln-empty { font-size: calc(2.8 * var(--u)); font-weight: 700; margin: 0; line-height: 1.25; }
-.line-tv .ln-end { margin-top: auto; background: var(--panel); border: 2px solid var(--gold); border-radius: calc(2 * var(--u)); padding: calc(1.1 * var(--u)) calc(2 * var(--u));
+.line-tv .ln-end { margin-top: auto; background: var(--panel); border: 2px solid var(--gold); border-radius: calc(2 * var(--u)); padding: calc(.8 * var(--u)) calc(2 * var(--u));
   font-family: var(--f-mono); font-size: calc(1.7 * var(--u)); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
-.line-tv .ln-end strong { display: block; font-family: var(--f-display); font-weight: 400; font-size: calc(5.2 * var(--u)); color: var(--ink); letter-spacing: 0; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.line-tv .ln-end strong { display: block; font-family: var(--f-display); font-weight: 400; font-size: calc(4.4 * var(--u)); color: var(--ink); letter-spacing: 0; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .line-tv .ln-end.soon { border-color: var(--hot); background: linear-gradient(180deg, var(--hot-soft), var(--panel) 80%); }
 .line-tv .ln-end.soon strong { color: var(--hot); }
 .line-tv .ln-warn { font-size: calc(2.1 * var(--u)); font-weight: 700; color: var(--ink); background: var(--hot-soft); border: 2px solid var(--hot); border-radius: calc(1.4 * var(--u)); padding: calc(1 * var(--u)) calc(1.4 * var(--u)); margin: 0; line-height: 1.3; }
 body.embed .line-tv { display: none !important; }
 @media (max-aspect-ratio: 4/3) { .line-tv { width: calc(40 * var(--u)); } }
+
+/* The line as a section of the scrolling reel: everyone in line, three columns. */
+.reel-line { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(1 * var(--u)) calc(2 * var(--u)); }
+.reel-line li { display: grid; grid-template-columns: calc(4.6 * var(--u)) minmax(0, 1fr) auto; align-items: baseline; gap: calc(1.2 * var(--u));
+  background: var(--panel); border: 2px solid var(--line); border-radius: calc(1.4 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); min-width: 0; }
+.reel-line li:first-child { border-color: var(--hot); background: linear-gradient(90deg, var(--hot-soft), var(--panel) 75%); }
+.reel-line .n { font-family: var(--f-display); font-size: calc(2.8 * var(--u)); color: var(--gold); }
+.reel-line .nm { font-size: calc(3 * var(--u)); font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reel-line .w { font-family: var(--f-mono); font-size: calc(2.2 * var(--u)); color: var(--hot); white-space: nowrap; }
+.reel-line li.late { opacity: .55; border-style: dashed; }
+.reel-line li.late .w { color: var(--muted); }
+@media (max-aspect-ratio: 4/3) { .reel-line { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Narrow or portrait screens (a laptop window, a vertical TV): fewer columns, drop the tally. */
 @media (max-aspect-ratio: 4/3) { :root { --u: .75vw; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols { grid-template-columns: minmax(0, 1fr); } header { grid-template-columns: minmax(0, 1fr) auto; } .tally { display: none; } }
@@ -426,6 +446,18 @@ body.embed .line-tv { display: none !important; }
   // How to sign up: the bar's own steps from venues.js (signup_steps / signup_where), else paper slips at the KJ booth.
   const SIGNUP_AT = VENUE.signup_where || "the KJ booth";
   const stepsOr = (fallback) => (VENUE.signup_steps && VENUE.signup_steps.length ? VENUE.signup_steps : fallback);
+  // "The line" section of the reel: everyone in line with their estimated wait.
+  function lineSection(box, line) {
+    box.append(heading("The line", plural(line.total, "singer") + " waiting · ~" + waitLabel(line.wait) + " if you sign up now"));
+    const ol = el("ol", "reel-line");
+    line.rows.forEach((r, i) => { const li = el("li", r.late ? "late" : null);
+      li.append(el("span", "n", String(i + 1)), el("span", "nm", (r.fp ? "⚡ " : "") + r.name),
+        el("span", "w", r.late ? "after close" : r.wait < 300 ? (i === 0 ? "next!" : "soon") : "~" + shortWait(r.wait)));
+      ol.append(li); });
+    box.append(ol);
+    if (line.total > line.rows.length) box.append(el("p", "rxnote", "+ " + (line.total - line.rows.length) + " more in line"));
+    box.append(el("p", "rxnote", "Wait times are estimates. The order can change at the KJ’s discretion."));
+  }
   function copyOf(v) {
     const box = el("div", "copy");
     if (v.live) {
@@ -436,6 +468,7 @@ body.embed .line-tv { display: none !important; }
        ["Hand it to the KJ", "Then listen for your name!"]]).forEach(([b, s], i) => { const d = el("div"); d.append(el("div", "n", String(i + 1)), el("b", null, b), el("span", null, s)); g.append(d); });
       box.append(g);
     }
+    if (v.line) lineSection(box, v.line);
     const h1 = el("h2", null, v.tonight ? "Tonight's awards" : "The awards"); h1.append(el("small", null, plural(v.awards.length, "winner")));
     const g1 = el("div", "grid"); v.awards.forEach((a) => g1.append(awardCard(a)));
     if (v.awards.length) box.append(h1, g1);
@@ -539,6 +572,7 @@ body.embed .line-tv { display: none !important; }
      ["Write your name and song", "Add the artist if more than one song has that title."],
      ["Hand it to the KJ", "Get in early. The first slips go up first!"]]).forEach(([b, s], i) => { const c = el("div"); c.append(el("div", "n", String(i + 1)), el("b", null, b), el("span", null, s)); g.append(c); });
     box.append(g);
+    if (pv.line) lineSection(box, pv.line);
     box.append(heading("On your phone tonight", "scan the code or open " + SHOW_URL));
     const f = el("div", "grid");
     [["🔥", "React to every song", "Tap 🔥 🎤 🍅 😴 on whoever is singing. The crowd’s taps decide some awards."],
@@ -581,7 +615,7 @@ body.embed .line-tv { display: none !important; }
     [["Songs", v.tally.songs], ["Singers", v.tally.singers], ["Minutes", v.tally.minutes]].forEach(([l, n]) => {
       const d = el("div"); d.append(el("strong", null, String(n)), document.createTextNode(l)); t.append(d); });
     const reel = $("reel"); reel.replaceChildren();
-    if (!v.awards.length && !v.drafts.length) { reel.append(el("div", "empty", "Awards show up once a few songs are in. Grab the mic!")); }
+    if (!v.awards.length && !v.drafts.length && !v.line) { reel.append(el("div", "empty", "Awards show up once a few songs are in. Grab the mic!")); }
     else reel.append(copyOf(v));
     layout();
   }
@@ -648,12 +682,14 @@ body.embed .line-tv { display: none !important; }
       try { pv = previewInfo(data); } catch (e) { pv = null; }
       previewing = !!pv;
       if (pv) {
+        try { pv.line = reelLine(data, v); } catch (e) { pv.line = null; }
         const sig = "preview:" + JSON.stringify({ pv, v: v && { night: v.night, awards: v.awards, singers: v.singers, badges: v.badges, songs: v.songs, artists: v.artists, reactions: v.reactions, decades: v.decades, hours: v.hours } });
         try { if (sig !== lastView) { renderPreview(v, pv); lastView = sig; } }
         catch (e) { pv = null; previewing = false; lastView = ""; }
       }
       if (!v && !pv) { $("title").textContent = "No karaoke nights yet"; return setStatus(""); }
       if (!pv) {
+        try { if (v) v.line = reelLine(data, v); } catch (e) { if (v) v.line = null; }
         const sig = JSON.stringify({ ...v, welcome: null }); // only redraw when something on screen would change, so the scroll doesn't jump
         if (sig !== lastView) { lastView = sig; render(v); }
       }
@@ -724,12 +760,14 @@ body.embed .line-tv { display: none !important; }
   // ---------- the line (the karaoke app's queue) and the end of the night ----------
   // Same estimate as the phone page's "The line": the first queue item is the song on the mic once it starts,
   // each queued song counts its length (4 min if unknown) plus a 25 s changeover. The host can reorder, so it's a guess.
-  const QUEUE_DEFAULT_LEN = 240, QUEUE_GAP_S = 25, LINE_ROWS = 7, LAST_CALL_S = 30 * 60;
+  const QUEUE_DEFAULT_LEN = 240, QUEUE_GAP_S = 25, LINE_ROWS = 20, LAST_CALL_S = 30 * 60;
   function waitLabel(s) {
     const m = Math.round(s / 60);
     if (m < 1) return "< 1 min";
     return m < 60 ? m + " min" : Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "");
   }
+  // The same wait, short enough for the stat tile ("1h 35m").
+  function shortWait(s) { const m = Math.round(s / 60); return m < 1 ? "<1m" : m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "m" : ""); }
   function clockText(left) {
     left = Math.max(0, Math.round(left));
     const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
@@ -753,40 +791,56 @@ body.embed .line-tv { display: none !important; }
     const box = c.parentElement; if (box) box.classList.toggle("soon", lineEnd.at - now() < LAST_CALL_S);
   }
   setInterval(tickEnd, 1000);
-  function renderLineTv(data, v) {
-    const box = $("line-tv"), sc = data.schedule || null;
-    const on = !PIN && !EMBED && (previewing || (v && v.live && v.isLatest) || (sc && (sc.status === "live" || sc.status === "overtime") && v && v.tonight));
-    const end = on ? endInfo(sc) : null;
-    // The queue, if the laptop sent one for tonight (not last week's leftovers) and isn't silent.
+  // Tonight's queue with an estimated wait for each singer (rows[].at, seconds from now) and t = the wait for a
+  // new sign-up. items is null when there's no fresh queue (none sent tonight, or the laptop has gone quiet).
+  function lineQueue(data, v) {
+    const sc = data.schedule || null;
     const sync = Number(data.last_sync_ts) || 0, quiet = sync && now() - sync > 15 * 60;
     const q = data.queue, night0 = sc ? Number(sc.status === "off" ? sc.next_start : sc.session_start) - PREVIEW_LEAD_S : 0;
-    let items = on && !quiet && q && Array.isArray(q.items) && Number(q.updated_at) >= night0 ? q.items.slice() : null;
+    const items = !quiet && q && Array.isArray(q.items) && Number(q.updated_at) >= night0 ? q.items.slice() : null;
     // The song on the mic (the latest play, while it can still be playing) is the queue's first item: skip it.
     const last = data.plays && data.plays.length ? data.plays.reduce((a, p) => (Number(p.played_at) > Number(a.played_at) ? p : a)) : null;
     const len = last ? Number(last.length_s) || QUEUE_DEFAULT_LEN : 0, el0 = last ? now() - Number(last.played_at) : 1e9;
     const current = v && v.live && last && el0 < len + 180 ? last : null;
     if (items && current && items.length && String(items[0].id) === String(current.song_id)) items.shift();
-    const show = !!(on && (items || end));
-    if (box.hidden === show) { box.hidden = !show; setTimeout(() => { layout(); fitLine(); }, 50); }
-    lineEnd = show ? end : null;
-    if (!show) { lineSig = ""; return; }
     // Before the first song, waits count from the start time.
     let t = current ? Math.max(0, len - el0) + QUEUE_GAP_S : previewing && sc ? Math.max(0, Number(sc.status === "off" ? sc.next_start : sc.session_start) - now()) : 0;
     // ⚡ = a fast pass the host marked Paid on /host tonight (fastpass_api.js). Offered on the phones while it's on.
     const fpKey = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const paid = new Set((Array.isArray(data.fast_passes) ? data.fast_passes : []).map((f) => fpKey(f.singer)));
-    const tp = data.tips || {}, fpOn = Number(tp.fastpass) > 0 && !!(tp.venmo || tp.cashapp || tp.paypal || tp.zelle || tp.card);
     const rows = (items || []).map((x) => { const at = t; t += (Number(x.len) || QUEUE_DEFAULT_LEN) + QUEUE_GAP_S; return { name: String(x.singer || "").trim() || "Someone", fp: paid.has(fpKey(x.singer)), at }; });
+    return { items, rows, t, current };
+  }
+  // The line as a section of the scrolling reel while the night is live: everyone in line, not just who fits
+  // down the side. Waits are rounded to 5 minutes so the reel isn't redrawn every minute.
+  const REEL_LINE_MAX = 30;
+  function reelLine(data, v) {
+    if (PIN || EMBED || !(previewing || (v && v.live && v.isLatest))) return null;
+    const { items, rows, t } = lineQueue(data, v);
+    if (!items || !rows.length) return null;
+    const end = endInfo(data.schedule || null), endsAt = end && !end.pre ? end.at : 0;
+    const r5 = (s) => Math.round(s / 300) * 300;
+    return { rows: rows.slice(0, REEL_LINE_MAX).map((r) => ({ name: r.name, fp: r.fp, wait: r5(r.at), late: !!(endsAt && now() + r.at > endsAt) })),
+      total: rows.length, wait: r5(t) };
+  }
+  function renderLineTv(data, v) {
+    const box = $("line-tv"), sc = data.schedule || null;
+    const on = !PIN && !EMBED && (previewing || (v && v.live && v.isLatest) || (sc && (sc.status === "live" || sc.status === "overtime") && v && v.tonight));
+    const end = on ? endInfo(sc) : null;
+    const { items, rows, t, current } = on ? lineQueue(data, v) : { items: null, rows: [], t: 0, current: null };
+    const show = !!(on && (items || end));
+    if (box.hidden === show) { box.hidden = !show; setTimeout(() => { layout(); fitLine(); }, 50); }
+    lineEnd = show ? end : null;
+    if (!show) { lineSig = ""; return; }
+    const tp = data.tips || {}, fpOn = Number(tp.fastpass) > 0 && !!(tp.venmo || tp.cashapp || tp.paypal || tp.zelle || tp.card);
     const endsAt = end && end.at, finish = now() + t; // when a new sign-up would sing
     const sig = JSON.stringify([rows.map((r) => [r.name, r.fp, Math.round(r.at / 60)]), Math.round(t / 60), !!items, endsAt, end && end.over, fpOn && tp.fastpass]);
     if (sig === lineSig) return tickEnd();
     lineSig = sig; box.replaceChildren();
     if (items) {
-      box.append(heading("Up next"));
-      const st = el("div", "ln-stats");
-      [[String(rows.length), rows.length === 1 ? "singer in line" : "singers in line"],
-       [rows.length || current ? "~" + waitLabel(t) : "None", "wait if you sign up now"]].forEach(([n, l]) => {
-        const d = el("div"); d.append(el("strong", null, n), document.createTextNode(l)); st.append(d); });
+      // One compact line for the count and the wait, so the names get the room.
+      box.append(heading("Up next", rows.length + " in line"));
+      const st = el("p", "ln-wait"); st.append(document.createTextNode("Sign up now: "), el("strong", null, rows.length || current ? "~" + shortWait(t) + " wait" : "no wait"));
       box.append(st);
       if (!rows.length) box.append(el("p", "ln-empty", current ? "Nobody’s up after this song. Grab the mic!" : "Nobody’s in line. Grab the mic!"));
       else {
@@ -795,13 +849,13 @@ body.embed .line-tv { display: none !important; }
           const late = endsAt && now() + r.at > endsAt;
           const li = el("li", late ? "late" : null);
           li.append(el("span", "n", String(i + 1)), el("span", "nm", (r.fp ? "⚡ " : "") + r.name),
-            el("span", "w", late ? "after close" : i === 0 && r.at < 60 ? "next!" : "~" + waitLabel(r.at)));
+            el("span", "w", late ? "after close" : i === 0 && r.at < 60 ? "next!" : "~" + shortWait(r.at)));
           ol.append(li);
         });
         ol.dataset.total = rows.length; lineLis = [...ol.children]; box.append(ol);
         if (rows.length > LINE_ROWS) box.append(el("p", "ln-more", "+ " + (rows.length - LINE_ROWS) + " more in line"));
       }
-      if (fpOn && rows.length >= 2) box.append(el("p", "ln-fp", "⚡ Skip ahead: tip $" + tp.fastpass + " for a fast pass on " + SHOW_URL));
+      if (fpOn && rows.length >= 2) box.append(el("p", "ln-fp", "⚡ Skip ahead: $" + tp.fastpass + " fast pass on " + SHOW_URL));
     }
     if (end) {
       const left = endsAt - now();
@@ -901,6 +955,8 @@ body.embed .line-tv { display: none !important; }
   wake(); document.addEventListener("visibilitychange", wake);
 
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); fitLine(); });
+  // The column's height changes when the header settles (QR code, fonts, full screen): fit the names again.
+  if (window.ResizeObserver) { let lastH = 0; new ResizeObserver(() => { const h = $("line-tv").clientHeight; if (h !== lastH) { lastH = h; fitLine(); } }).observe($("line-tv")); }
   // Check every minute, or every 20 seconds during the preview so the live screen takes over fast once songs start.
   // The line refreshes every 20 seconds too while it's on screen.
   (async function loop() { await refresh(); setTimeout(loop, previewing || !$("line-tv").hidden ? 20000 : REFRESH_MS); })();
