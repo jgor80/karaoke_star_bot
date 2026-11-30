@@ -174,6 +174,18 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
 .tile.good b { color: var(--ok); }
 .tile.warn { border-color: var(--hot); background: var(--hot-soft); }
 #fp-card, #req-card, #end-card, #laptop-card, #ph-card, #rk-card { scroll-margin-top: 110px; }
+.tipalert { position: fixed; inset: 0; z-index: 48; display: grid; place-content: center; text-align: center; gap: 16px; padding: 24px;
+  background: #1a0f00; color: #fff; border: 10px solid var(--gold); animation: tipflash 0.8s steps(2, jump-none) infinite; }
+.tipalert .big { font-family: var(--f-display); font-size: clamp(40px, 12vw, 72px); line-height: 1.05; color: var(--gold); }
+.tipalert .who { font-size: clamp(34px, 10vw, 56px); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.tipalert .rw { font-size: 22px; font-weight: 700; color: var(--muted); }
+.tipalert .ta-btns { display: grid; gap: 12px; width: min(100%, 420px); margin: 8px auto 0; }
+.tipalert button { min-height: 68px; font-size: 22px; }
+.tipalert button.ghost { color: #fff; border-color: #fff; }
+.tipalert small { font-size: 17px; color: var(--muted); }
+@keyframes tipflash { 0% { border-color: var(--gold); } 100% { border-color: var(--hot); } }
+#dk-fp.on { animation: tipflash 0.8s steps(2, jump-none) infinite; }
+@media (prefers-reduced-motion: reduce) { .tipalert, #dk-fp.on { animation: none; } }
 </style>
 </head>
 <body>
@@ -438,6 +450,17 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
   <small>Tap anywhere to close</small>
 </div>
 
+<div class="tipalert" id="tipalert" hidden role="alertdialog" aria-modal="true" aria-labelledby="ta-h" aria-describedby="ta-who">
+  <div class="big" id="ta-h">⚡ Fast pass!</div>
+  <div class="who" id="ta-who"></div>
+  <div class="rw" id="ta-rw"></div>
+  <div class="ta-btns">
+    <button type="button" class="go" id="ta-paid">✅ Tip came in · Paid</button>
+    <button type="button" class="no" id="ta-no">❌ No tip</button>
+    <button type="button" class="ghost" id="ta-later">Got it, check later</button>
+  </div>
+  <small id="ta-more"></small>
+</div>
 <div class="alarm" id="alarm" hidden role="alertdialog" aria-modal="true" aria-labelledby="alarm-h" aria-describedby="alarm-who">
   <div class="big" id="alarm-h">Secret song!</div>
   <div class="who" id="alarm-who"></div>
@@ -730,6 +753,7 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
       const row = el("div", "row"), b = el("button", "ghost small", "Undo"); b.type = "button"; b.onclick = () => act({ action: "fastpass_set", id: x.id, status: "waiting" });
       const rm = el("button", "ghost small", "Remove"); rm.type = "button"; rm.onclick = () => act({ action: "fastpass_remove", id: x.id });
       row.append(b, rm); li.append(row); fdl.append(li); });
+    try { tipAlerts(fw, d.fastpass_price); } catch (e) {} // full-screen "someone tipped" pop-up the host must answer
     // Song requests from the Songbook
     const rq = d.requests || [], rl = $("req-list"); rl.replaceChildren();
     $("req-h").textContent = "🎵 Song requests" + (rq.length ? " (" + rq.length + ")" : "");
@@ -1149,6 +1173,40 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
     clearInterval(beepT); let n = 0;
     beepT = setInterval(() => { beep(0.35); if (++n % 4 === 0) try { navigator.vibrate && navigator.vibrate([300, 100, 300]); } catch (e) {} if (n > 60) stop(); }, 700);
   }
+  // ---------- tip alerts: a new fast pass takes over the screen until the host answers it ----------
+  // Shown once per fast pass on this phone (kept in localStorage), oldest first, and again on reload until answered.
+  const TA_SEEN = "okenight-host-tipseen:" + SLUG;
+  let taSeen = new Set(JSON.parse(store.get(TA_SEEN) || "[]")), taQueue = [], taCur = null, taBeep = 0, taPrice = 0;
+  function tipAlerts(waiting, price) {
+    taPrice = price || 0;
+    const ids = new Set(waiting.map((x) => x.id));
+    taQueue = taQueue.filter((x) => ids.has(x.id)); // handled somewhere else: drop it
+    waiting.slice().sort((a, b) => a.created_at - b.created_at).forEach((x) => {
+      if (!taSeen.has(x.id) && !taQueue.some((q) => q.id === x.id) && !(taCur && taCur.id === x.id)) taQueue.push(x); });
+    if (taCur && !ids.has(taCur.id)) taDone(false);
+    if (!taCur) taNext();
+    else $("ta-more").textContent = taQueue.length ? "+" + taQueue.length + " more waiting" : "";
+  }
+  function taNext() {
+    taCur = taQueue.shift() || null;
+    if (!taCur) { $("tipalert").hidden = true; clearInterval(taBeep); return; }
+    $("ta-who").textContent = taCur.singer;
+    $("ta-rw").textContent = "Wants to skip ahead" + (taPrice ? " · check your tips for $" + taPrice : "");
+    $("ta-more").textContent = taQueue.length ? "+" + taQueue.length + " more waiting" : "";
+    $("tipalert").hidden = false;
+    try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 600]); } catch (e) {}
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("⚡ Fast pass: " + taCur.singer, { body: "Check your tips" + (taPrice ? " for $" + taPrice : ""), tag: "fp-" + taCur.id }); } catch (e) {}
+    clearInterval(taBeep); let n = 0; beep(0.25);
+    taBeep = setInterval(() => { if (++n > 20) return clearInterval(taBeep); beep(0.2); }, 3000); // a short chirp every 3 s for a minute
+  }
+  function taDone(markSeen = true) {
+    clearInterval(taBeep);
+    if (taCur && markSeen) { taSeen.add(taCur.id); store.set(TA_SEEN, JSON.stringify([...taSeen].slice(-200))); }
+    taCur = null; taNext();
+  }
+  $("ta-paid").addEventListener("click", () => { const x = taCur; taDone(); if (x) act({ action: "fastpass_set", id: x.id, status: "paid" }); });
+  $("ta-no").addEventListener("click", () => { const x = taCur; taDone(); if (x) act({ action: "fastpass_set", id: x.id, status: "no" }); });
+  $("ta-later").addEventListener("click", () => taDone());
   let alarmFrom = null; // where focus was before the alarm, to put it back
   function stop() {
     clearInterval(beepT); if ($("alarm").hidden) return;
