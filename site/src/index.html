@@ -292,6 +292,7 @@ main { padding-block: 16px 24px; }
 .lvup { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; z-index: 60; width: min(92vw, 420px);
   background: linear-gradient(180deg, #3a1446, #1d0c24); border: 2px solid var(--gold); border-radius: 18px; padding: 12px 14px; box-shadow: 0 10px 40px rgba(0,0,0,.55);
   transition: opacity .3s, transform .3s; display: grid; gap: 6px; cursor: pointer; }
+.lvup:not(.on) { pointer-events: none; visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s .3s; } /* gone: taps go through */
 .lvup.on { opacity: 1; transform: translate(-50%, 0); }
 .lvup .k { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 .lvup .it { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: center; }
@@ -665,6 +666,24 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
 .steps b { display: block; }
 .steps small { display: block; color: var(--muted); font-size: 15px; line-height: 1.3; margin-top: 2px; }
 .url { font-size: 17px; font-weight: 600; text-align: center; overflow-wrap: anywhere; margin-bottom: 12px; }
+/* Each level has its own color and border, on every badge, award, chip and card that shows one (.lv1-.lv6).
+   Bronze and Silver: thin border. Gold and up: thicker border with a glow that grows each level. Legend: pink-gold. */
+.lv1 { --tc: #cd7f32; } .lv2 { --tc: #c9d1dc; } .lv3 { --tc: #f5c542; } .lv4 { --tc: #6fe3d8; } .lv5 { --tc: #7ab8ff; } .lv6 { --tc: #ff5c9d; }
+:is(.badge, .win, .bk, .ub, .award, .prog, .lvup .it, .me-lv)[class*="lv"] { border: 2px solid var(--tc); background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 22%, transparent), color-mix(in srgb, var(--tc) 6%, transparent)), var(--panel); }
+:is(.badge, .win)[class*="lv"] { color: var(--ink); }
+:is(.badge, .win, .bk, .ub, .award).lv1, :is(.badge, .win, .bk, .ub, .award).lv2 { border-width: 1.5px; }
+:is(.badge, .win, .bk, .ub, .award, .lvup .it).lv3 { border-width: 2.5px; box-shadow: 0 0 10px color-mix(in srgb, var(--tc) 35%, transparent); }
+:is(.badge, .win, .bk, .ub, .award, .lvup .it).lv4 { border-width: 2.5px; box-shadow: 0 0 14px color-mix(in srgb, var(--tc) 45%, transparent); }
+:is(.badge, .win, .bk, .ub, .award, .lvup .it).lv5 { border-width: 3px; box-shadow: 0 0 18px color-mix(in srgb, var(--tc) 55%, transparent); }
+:is(.badge, .win, .bk, .ub, .award, .lvup .it).lv6 { border: 3px solid #ff5c9d; box-shadow: 0 0 0 2px #f5b84a, 0 0 22px rgba(245,184,74,.55);
+  background: linear-gradient(135deg, rgba(255,92,157,.28), rgba(245,184,74,.22)), var(--panel); }
+.award[class*="lv"] .label, .bk[class*="lv"] .nm, .ub[class*="lv"] .nm { color: var(--tc); }
+.award.lv6 .label, .bk.lv6 .nm, .ub.lv6 .nm { color: #ffd1e3; }
+.lvup .it[class*="lv"] { border-radius: 12px; padding: 6px 8px; }
+.prog[class*="lv"] { border-radius: 12px; padding: 6px 10px; }
+.prog[class*="lv"] .pb i { background: var(--tc); }
+.me-lv[class*="lv"] { border-radius: 10px; padding: 2px 8px; justify-self: start; }
+.bk .hd .lvn { font-weight: 700; color: var(--tc); }
 </style>
 </head>
 <body>
@@ -1107,11 +1126,15 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   let trophies = null;
   // A small colored tier tag: Bronze, Silver, Gold, Platinum, Diamond, Legend (6+).
   const tierTag = (lv, name) => el("span", "tier t" + Math.min(6, Math.max(1, lv)), name);
+  // Class that colors a whole card or chip by level (Bronze .lv1 ... Legend .lv6), "" when there's no level.
+  const lvCls = (lv) => (lv > 0 ? " lv" + Math.min(6, lv) : "");
   const tallyFor = OkeAwards.tallyFor;
   function renderAwardCards(box, aw, night) {
     box.replaceChildren();
     if (!aw.length) { box.append(el("div", "card muted", "Awards show up once a few songs are in.")); return; }
-    aw.slice().sort((a, b) => !!b.headline - !!a.headline).forEach((a) => { const c = el("article", "award" + (a.headline ? " headline" : ""));
+    aw.slice().sort((a, b) => !!b.headline - !!a.headline).forEach((a) => {
+      const w = night && trophies ? trophies.at(a.who, a.id, night) : null; // the winner's level for this award, as of that night
+      const c = el("article", "award" + (a.headline ? " headline" : "") + lvCls(w && w.level));
       const ic = el("span", "ic", icon(a.id)); ic.setAttribute("aria-hidden", "true");
       const h = OkeAwards.how(a.id);
       c.append(ic, el("div", "label", a.label));
@@ -1120,7 +1143,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
       if (OkeAwards.whatOf(a)) c.append(el("div", "what", OkeAwards.whatOf(a)));
       c.append(el("div", "stat", a.stat));
       // How many times they've won it, as of that night: "3rd win · Silver"
-      const wl = night && trophies ? OkeAwards.winLine(trophies.at(a.who, a.id, night)) : "";
+      const wl = OkeAwards.winLine(w);
       if (wl) c.append(el("div", "lvl", "🏆 " + wl));
       box.append(c); });
   }
@@ -1317,7 +1340,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     const groups = new Map();
     // One card per badge and level ("Regular · Gold"), with everyone who reached it.
     un.forEach((u) => { const gk = u.badge.id + ":" + u.badge.level; const g = groups.get(gk) || { b: u.badge, who: [] }; if (!g.who.includes(u.who)) g.who.push(u.who); groups.set(gk, g); });
-    [...groups.values()].slice(0, 8).forEach((g) => { const c = el("div", "ub");
+    [...groups.values()].slice(0, 8).forEach((g) => { const c = el("div", "ub" + lvCls(g.b.level));
       const ic = el("span", "ic", icon(g.b.id)); ic.setAttribute("aria-hidden", "true");
       const nm = el("div", "nm", (g.b.up ? "⬆ " : "") + g.b.name); if (g.b.tier) nm.append(tierTag(g.b.level, g.b.tier)); nm.append(el("small", null, g.b.desc));
       c.append(ic, nm, el("div", "hd", g.who.slice(0, 5).join(", ") + (g.who.length > 5 ? " and " + (g.who.length - 5) + " more" : ""))); box2.append(c); });
@@ -1513,10 +1536,10 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
       const earned = el("div", "badges");
       // Award wins across all nights, with their level ("Mic Hog ×4 · Silver")
       const tro = el("div", "trophies");
-      if (trophies) trophies.of(key(e.name)).forEach((t) => { const bd = el("span", "badge", icon(t.id) + " " + t.label + (t.wins > 1 ? " ×" + t.wins : "")); bd.append(tierTag(t.level, t.tier));
+      if (trophies) trophies.of(key(e.name)).forEach((t) => { const bd = el("span", "badge" + lvCls(t.level), icon(t.id) + " " + t.label + (t.wins > 1 ? " ×" + t.wins : "")); bd.append(tierTag(t.level, t.tier));
         bd.append(el("small", null, plural(t.wins, "win") + " · next level at " + t.next)); tro.append(bd); });
       if (tro.childNodes.length) extra.unshift(el("div", "me-kicker", "Trophies"), tro);
-      if (person) person.badges.filter((x) => x.id !== "debut").sort((a, b) => b.level - a.level).forEach((x) => { const bd = el("span", "badge earned", icon(x.id) + " " + x.name); bd.append(tierTag(x.level, x.tier)); bd.append(el("small", null, x.desc + (x.next ? " · next level at " + x.next + " " + x.unit : ""))); bd.title = x.desc + " (" + nightLabel(x.at.night) + ")"; earned.append(bd); });
+      if (person) person.badges.filter((x) => x.id !== "debut").sort((a, b) => b.level - a.level).forEach((x) => { const bd = el("span", "badge earned" + lvCls(x.level), icon(x.id) + " " + x.name); bd.append(tierTag(x.level, x.tier)); bd.append(el("small", null, x.desc + (x.next ? " · next level at " + x.next + " " + x.unit : ""))); bd.title = x.desc + " (" + nightLabel(x.at.night) + ")"; earned.append(bd); });
       const ol = el("ol");
       e.rows.slice().reverse().forEach((p) => { const li = el("li");
         li.append(el("span", "time", nightLabel(p.night).replace(/^\w+, /, "") + " " + clock(p.played_at).replace(" ", "").toLowerCase()));
@@ -1581,15 +1604,19 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     $("collectors").querySelectorAll("li").forEach((li, i) => { if (meE && bb.collectors[i] && bb.collectors[i].name === meE.name) li.classList.add("mine"); });
     $("book-aside").textContent = meE ? "you have " + bb.book.filter((b) => mine.has(b.id)).length + " of " + bb.book.length : bb.book.length + " badges";
     $("book-note").textContent = "Every badge levels up the more you do it: Bronze, Silver, Gold, Platinum, Diamond, then Legend and beyond. " +
-      (meE ? "Gold ones are yours. Rarest first." : "Rarest first. Pin your name in Singers to see which ones you have.");
+      (meE ? "Yours glow in your level’s color. Rarest first." : "Rarest first. Pin your name in Singers to see which ones you have.");
     const box = $("book"); box.replaceChildren();
-    bb.book.forEach((b) => { const c = el("div", "bk" + (b.holders.length ? "" : " none") + (mine.has(b.id) ? " got" : ""));
+    bb.book.forEach((b) => { const myLv = meE && (meE.badges.find((x) => x.id === b.id) || {}).level; // your level colors your copy
+      const c = el("div", "bk" + (b.holders.length ? "" : " none") + (mine.has(b.id) ? " got" : "") + lvCls(myLv));
       const ic = el("span", "ic", icon(b.id)); ic.setAttribute("aria-hidden", "true");
       c.append(ic, el("span", "nm", b.name), el("span", "ds", b.desc), el("span", "pc", b.holders.length ? plural(b.holders.length, "singer") + " · " + b.pct + "%" : "Unclaimed: be the first"));
       const myB = meE && meE.badges.find((x) => x.id === b.id);
-      if (myB) { const ml = el("span", "me-lv", "You: "); ml.append(tierTag(myB.level, myB.tier)); if (myB.next) ml.append(document.createTextNode(" " + myB.value + "/" + myB.next + " to the next")); c.append(ml); }
+      if (myB) { const ml = el("span", "me-lv" + lvCls(myB.level), "You: "); ml.append(tierTag(myB.level, myB.tier)); if (myB.next) ml.append(document.createTextNode(" " + myB.value + "/" + myB.next + " to the next")); c.append(ml); }
       // Holders, highest level first: "Val (Gold), Sam (Silver)…"
-      c.append(el("span", "hd", b.top.length ? b.top.slice(0, 4).map((x) => x.name + " (" + x.tier + ")").join(", ") + (b.top.length > 4 ? " +" + (b.top.length - 4) : "") : ""));
+      const hd = el("span", "hd");
+      b.top.slice(0, 4).forEach((x, i) => { if (i) hd.append(document.createTextNode(", ")); const t = el("span", "lvn" + lvCls(x.level), x.tier); hd.append(document.createTextNode(x.name + " ("), t, document.createTextNode(")")); });
+      if (b.top.length > 4) hd.append(document.createTextNode(" +" + (b.top.length - 4)));
+      c.append(hd);
       box.append(c); });
   }
 
@@ -1612,20 +1639,21 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     if (!n || !last.singer) { box.hidden = true; return; }
     const chips = [], who = clean(last.singer), line = songLine(last), seen = new Set();
     const labels = new Set();
-    const chip = (cls, ic, text, title, label, why) => { if (labels.has(label || text)) return; labels.add(label || text); const c = el("span", "win " + cls); const i = el("span", "i", ic); i.setAttribute("aria-hidden", "true");
+    const chip = (cls, ic, text, title, label, why, lv) => { if (labels.has(label || text)) return; labels.add(label || text); const c = el("span", "win " + cls + lvCls(lv)); const i = el("span", "i", ic); i.setAttribute("aria-hidden", "true");
       const t = el("span", "t", text); if (why) t.append(el("small", null, why)); c.append(i, t); if (title) c.title = title; chips.push(c); };
     const pk = window.KaraokeFun ? KaraokeFun.personKey(last.singer) : null, e = pk && people.get(pk);
     // Badges this very song earned or leveled up (the highest level it reached)
     if (e) e.badges.forEach((b) => { if (b.id === "debut") return; const lv = b.ups.lastIndexOf(last) + 1; if (!lv) return;
       const tier = KaraokeFun.tierName(lv);
-      chip("w-new", icon(b.id), (lv > 1 ? "Level up: " : "New: ") + b.name + " · " + tier, b.desc, b.name, lv === b.level ? b.desc : tier); seen.add(b.id); });
+      chip("w-new", icon(b.id), (lv > 1 ? "Level up: " : "New: ") + b.name + " · " + tier, b.desc, b.name, lv === b.level ? b.desc : tier, lv); seen.add(b.id); });
     if (e && e.rows.length === 1 && e.rows[0] === last) chip("w-new", "🎤", "First song here!", "Welcome to Oke Night");
     // "Last Call" is whoever sang last, so it means nothing while the night is still going.
     const aw = awardsFor(n.rows).filter((a) => sameName(a.who, who) && !(tonight && a.id === "last"));
-    aw.filter((a) => a.what === line).forEach((a) => chip("w-award", icon(a.id), a.label, a.stat, a.label, OkeAwards.how(a.id)));
-    aw.filter((a) => a.what !== line).forEach((a) => chip("w-award", icon(a.id), a.label + (tonight ? " tonight" : ""), a.what + " · " + a.stat, a.label, OkeAwards.how(a.id)));
+    const awLv = (a) => { const w = trophies && trophies.at(a.who, a.id, n.night); return w ? w.level : 0; };
+    aw.filter((a) => a.what === line).forEach((a) => chip("w-award", icon(a.id), a.label, a.stat, a.label, OkeAwards.how(a.id), awLv(a)));
+    aw.filter((a) => a.what !== line).forEach((a) => chip("w-award", icon(a.id), a.label + (tonight ? " tonight" : ""), a.what + " · " + a.stat, a.label, OkeAwards.how(a.id), awLv(a)));
     if (last.title) pastSongAwards(last).slice(-2).forEach((x) => chip("w-award w-past", icon(x.a.id), x.a.label + " · " + nightLabel(x.night), "Won with this song before", x.a.label + x.night, OkeAwards.how(x.a.id)));
-    if (e) e.badges.filter((b) => b.id !== "debut" && !seen.has(b.id)).sort((a, b) => b.level - a.level).forEach((b) => chip("", icon(b.id), b.label, b.desc, b.name, b.desc));
+    if (e) e.badges.filter((b) => b.id !== "debut" && !seen.has(b.id)).sort((a, b) => b.level - a.level).forEach((b) => chip("", icon(b.id), b.label, b.desc, b.name, b.desc, b.level));
     // Keep the box short: the 4 most interesting chips (new badges, then awards, then held badges), and a count for the rest.
     const MAX = 4, extra = chips.length - MAX;
     box.hidden = !chips.length; box.append(...chips.slice(0, extra > 1 ? MAX : MAX + 1));
@@ -1823,6 +1851,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     if (myBands.length) box.append(bandList(myBands, "Your favorite bands"));
     const prog = KaraokeFun.progress(e, plays).slice(0, 2);
     prog.forEach((x) => { const r = el("div", "prog"); const bar = el("span", "pb"); const i = el("i"); i.style.width = Math.round(100 * x.have / x.need) + "%"; bar.append(i);
+      r.className += lvCls(x.level);
       const t = el("span", null, icon(x.id) + " Next: " + x.name); t.append(tierTag(x.level, x.tier), document.createTextNode(" " + x.desc));
       r.append(t, el("span", "n", x.have + "/" + x.need), bar); box.append(r); });
     const tw = trophies ? trophies.total(k) : 0;
@@ -1934,10 +1963,10 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     (trophies ? trophies.of(k) : []).forEach((t) => { nowLv["a:" + t.id] = t.wins; });
     if (seen) {
       e.badges.forEach((b) => { const was = seen["b:" + b.id] || 0; if (b.id === "debut" || b.level <= was) return;
-        news.push({ i: icon(b.id), t: (was ? "Level up! " : "New badge: ") + b.name + " · " + b.tier, s: b.desc + (b.next ? ". Next level at " + b.next + " " + b.unit + "." : "") }); });
+        news.push({ lv: b.level, i: icon(b.id), t: (was ? "Level up! " : "New badge: ") + b.name + " · " + b.tier, s: b.desc + (b.next ? ". Next level at " + b.next + " " + b.unit + "." : "") }); });
       (trophies ? trophies.of(k) : []).forEach((t) => { const was = seen["a:" + t.id] || 0; if (t.wins <= was) return;
         const up = t.level > OkeAwards.winLevel(was);
-        news.push({ i: icon(t.id), t: (t.wins > 1 ? "You won " + t.label + " again!" : "You won " + t.label + "!"), s: OkeAwards.ordinal(t.wins) + " win" + (up ? " · up to " + t.tier : " · " + t.tier) + "." + (OkeAwards.how(t.id) ? " " + OkeAwards.how(t.id) + "." : "") }); });
+        news.push({ lv: t.level, i: icon(t.id), t: (t.wins > 1 ? "You won " + t.label + " again!" : "You won " + t.label + "!"), s: OkeAwards.ordinal(t.wins) + " win" + (up ? " · up to " + t.tier : " · " + t.tier) + "." + (OkeAwards.how(t.id) ? " " + OkeAwards.how(t.id) + "." : "") }); });
     }
     const keep = { ...(seen || {}) }; Object.entries(nowLv).forEach(([x, v]) => { keep[x] = Math.max(keep[x] || 0, v); });
     try { localStorage.setItem(sk, JSON.stringify(keep)); } catch (x) {}
@@ -1949,7 +1978,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     if (!box) { box = el("div", "lvup"); box.id = "lvup"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
       box.addEventListener("click", () => { box.classList.remove("on"); }); document.body.append(box); }
     box.replaceChildren(el("div", "k", news.length > 1 ? "🎉 " + news.length + " new for you" : "🎉 Nice one"));
-    news.slice(0, 3).forEach((x) => { const it = el("div", "it"); const i = el("span", "i", x.i); i.setAttribute("aria-hidden", "true"); it.append(i, el("b", null, x.t), el("small", null, x.s)); box.append(it); });
+    news.slice(0, 3).forEach((x) => { const it = el("div", "it" + lvCls(x.lv)); const i = el("span", "i", x.i); i.setAttribute("aria-hidden", "true"); it.append(i, el("b", null, x.t), el("small", null, x.s)); box.append(it); });
     if (news.length > 3) box.append(el("small", null, "+" + (news.length - 3) + " more on your profile in Singers"));
     requestAnimationFrame(() => box.classList.add("on"));
     try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (x) {}

@@ -74,6 +74,17 @@ h2 small { font-family: var(--f-mono); font-size: calc(1.9 * var(--u)); color: v
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .award .stat { font-family: var(--f-mono); font-size: calc(2.3 * var(--u)); color: var(--hot); }
 .award .lvl { font-family: var(--f-mono); font-size: calc(2.1 * var(--u)); color: var(--gold); }
+/* Level colors and borders: Bronze, Silver (thin), Gold, Platinum, Diamond (thicker, glowing), Legend (pink-gold). */
+.lv1 { --tc: #cd7f32; } .lv2 { --tc: #c9d1dc; } .lv3 { --tc: #f5c542; } .lv4 { --tc: #6fe3d8; } .lv5 { --tc: #7ab8ff; } .lv6 { --tc: #ff5c9d; }
+:is(.award, .ub)[class*="lv"] { border: calc(.3 * var(--u)) solid var(--tc); background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 22%, transparent), color-mix(in srgb, var(--tc) 5%, transparent) 75%), var(--panel); }
+:is(.award, .ub).lv3 { border-width: calc(.45 * var(--u)); box-shadow: 0 0 calc(1.4 * var(--u)) color-mix(in srgb, var(--tc) 35%, transparent); }
+:is(.award, .ub).lv4 { border-width: calc(.45 * var(--u)); box-shadow: 0 0 calc(2 * var(--u)) color-mix(in srgb, var(--tc) 45%, transparent); }
+:is(.award, .ub).lv5 { border-width: calc(.55 * var(--u)); box-shadow: 0 0 calc(2.6 * var(--u)) color-mix(in srgb, var(--tc) 55%, transparent); }
+:is(.award, .ub).lv6 { border: calc(.55 * var(--u)) solid #ff5c9d; box-shadow: 0 0 0 calc(.3 * var(--u)) #f5b84a, 0 0 calc(3 * var(--u)) rgba(245,184,74,.55);
+  background: linear-gradient(135deg, rgba(255,92,157,.28), rgba(245,184,74,.22)), var(--panel); }
+.award[class*="lv"] .label, .ub[class*="lv"] .nm { color: var(--tc); }
+.award.lv6 .label, .ub.lv6 .nm { color: #ffd1e3; }
+.award[class*="lv"] .lvl { color: var(--tc); }
 
 .ub { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(.4 * var(--u)) calc(2 * var(--u)); align-items: center; }
 .ub .ic { font-size: calc(6 * var(--u)); grid-row: span 3; }
@@ -311,7 +322,7 @@ body.embed .line-tv { display: none !important; }
     const byN = new Map(); plays.forEach((p) => { if (p.night && p.night <= night) (byN.get(p.night) || byN.set(p.night, []).get(p.night)).push(p); });
     const trophies = OkeAwards.trophyCase([...byN.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([n, r]) => ({ night: n, rows: r })),
       (r) => OkeAwards.awardsFor(r, totals, reax), people, tonight ? night : null);
-    const awards = OkeAwards.awardsFor(rows, totals, reax).sort((a, b) => !!b.headline - !!a.headline).map((a) => ({ ...a, photo: NOT_SINGER.has(a.id) ? null : photoSrc(a.who), win: OkeAwards.winLine(trophies.at(a.who, a.id, night)) }));
+    const awards = OkeAwards.awardsFor(rows, totals, reax).sort((a, b) => !!b.headline - !!a.headline).map((a) => ({ ...a, photo: NOT_SINGER.has(a.id) ? null : photoSrc(a.who), win: OkeAwards.winLine(trophies.at(a.who, a.id, night)), lv: (trophies.at(a.who, a.id, night) || {}).level || 0 }));
     // Crowd reactions for the night: totals per emoji and the most-reacted songs
     const rxTot = {}; const rxSongs = [];
     rows.forEach((p) => { const c = p.uuid && reax.bySong.get(p.uuid); if (!c) return; Object.entries(c).forEach(([k, n]) => { rxTot[k] = (rxTot[k] || 0) + n; });
@@ -326,7 +337,7 @@ body.embed .line-tv { display: none !important; }
     const groups = new Map();
     if (people) KaraokeFun.unlockedOn(people, night).slice().reverse().forEach((u) => {
       const gk = u.badge.id + ":" + u.badge.level;
-      const g = groups.get(gk) || { id: u.badge.id, name: (u.badge.up ? "⬆ " : "") + u.badge.label, desc: u.badge.desc, who: [] };
+      const g = groups.get(gk) || { lv: u.badge.level, id: u.badge.id, name: (u.badge.up ? "⬆ " : "") + u.badge.label, desc: u.badge.desc, who: [] };
       if (!g.who.includes(u.who)) g.who.push(u.who); groups.set(gk, g); });
     const badges = [...groups.values()].sort((a, b) => b.who.length - a.who.length);
     const debut = [];
@@ -369,8 +380,10 @@ body.embed .line-tv { display: none !important; }
   }
 
   // ---------- render ----------
+  // Class that colors a card by level (Bronze .lv1 ... Legend .lv6), same colors as the phone.
+  const lvCls = (lv) => (lv > 0 ? " lv" + Math.min(6, lv) : "");
   function awardCard(a) {
-    const c = el("article", "award" + (a.headline ? " headline" : ""));
+    const c = el("article", "award" + (a.headline ? " headline" : "") + lvCls(a.lv));
     const lb = el("div", "label"); const ic = el("span", "ic", OkeAwards.icon(a.id)); ic.setAttribute("aria-hidden", "true");
     lb.append(ic, document.createTextNode(a.label));
     c.append(lb);
@@ -384,7 +397,7 @@ body.embed .line-tv { display: none !important; }
     return c;
   }
   function badgeCard(g) {
-    const c = el("article", "ub" + (g.id === "debut" ? " debut" : ""));
+    const c = el("article", "ub" + (g.id === "debut" ? " debut" : "") + lvCls(g.lv));
     const ic = el("span", "ic", OkeAwards.icon(g.id)); ic.setAttribute("aria-hidden", "true");
     c.append(ic, el("div", "nm", g.name), el("div", "ds", g.desc), el("div", "hd", names(g.who, 8)));
     return c;
