@@ -108,11 +108,89 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 #ask-dlg::backdrop { background: rgba(0,0,0,.6); }
 #ask-dlg p { margin: 0 0 14px; font-size: 17px; line-height: 1.4; }
 #ask-dlg .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* ===== Bar mode: read at arm's length in a dark, loud room. Big type, big targets, less text. ===== */
+:root { --bg: #0b0610; --panel: #1b1022; --panel-2: #2a1934; --ink: #ffffff; --muted: #e4d8ea; --line: #4a3356; }
+body { font-size: 20px; }
+main { gap: 16px; padding-top: 12px; }
+h1 { font-size: 30px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 small { display: inline; font-size: 18px; color: var(--muted); margin: 0; }
+h2 { font-family: var(--f-display); font-weight: 400; font-size: 22px; letter-spacing: .02em; text-transform: none; color: var(--ink); margin: 0; }
+h2.group { font-size: 18px; color: var(--muted); margin: 14px 4px 0; }
+h2.group span { font-family: var(--f-body); font-size: 16px; }
+h3.sub { margin: 4px 0 0; font-size: 18px; color: var(--muted); font-weight: 700; }
+.card { border-width: 2px; border-radius: 20px; padding: 18px; gap: 14px; }
+.hint { font-size: 17px; color: var(--muted); }
+label { font-size: 17px; }
+input, select { font-size: 20px; min-height: 56px; }
+input[type=checkbox], input[type=radio] { width: 28px; height: 28px; min-height: 0; accent-color: var(--hot); flex: none; }
+button { min-height: 56px; font-size: 19px; border-radius: 14px; padding: 12px 18px; border-width: 2px; }
+button.small, a.btn-link { min-height: 52px; font-size: 18px; padding: 10px 16px; display: inline-flex; align-items: center; justify-content: center; }
+button.big { flex: 1 1 100%; min-height: 68px; font-size: 22px; font-weight: 800; }
+button.go { background: var(--ok); border-color: var(--ok); color: #04210f; font-weight: 800; }
+button.no { background: transparent; color: var(--ink); border-color: #9a7aa8; }
+button:active { transform: scale(.97); }
+.big-select { width: 100%; font-size: 24px; font-weight: 700; padding: 14px; border-width: 2px; border-color: var(--gold); color: var(--gold); }
+.endpick { font-size: 19px; color: var(--ink); font-weight: 700; }
+.status { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.35; }
+.line-big { font-size: 26px; }
+.list .t { font-size: 24px; font-weight: 800; }
+.list .s { font-size: 17px; }
+.list li { padding: 14px 16px; gap: 8px; border-radius: 16px; }
+.list li > .row button { flex: 1 1 auto; }
+.check { display: flex; gap: 12px; align-items: center; color: var(--ink); font-size: 18px; }
+/* Fast passes: the loudest card, since money is waiting. */
+.hotcard { border-color: var(--gold); }
+.hotcard h2 { color: var(--gold); }
+#fp-list li:not(.s) { background: var(--gold-soft); border: 2px solid var(--gold); }
+#fp-list li .t { font-size: 30px; }
+/* Tucked-away explanations and settings. */
+details.info { border-top: 1px solid var(--line); padding-top: 10px; }
+details > summary { cursor: pointer; font-size: 18px; font-weight: 700; color: var(--muted); min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details.info > summary::after { content: "▾"; margin-left: auto; }
+details.info[open] > summary::after { content: "▴"; }
+details.info[open] { display: grid; gap: 12px; }
+details.fold { display: block; padding: 0; }
+details.fold > summary { padding: 16px 18px; min-height: 64px; }
+details.fold > summary h2 { flex: 1; }
+details.fold > summary::after { content: "›"; font-size: 34px; line-height: 1; color: var(--muted); transition: transform .15s; }
+details.fold[open] > summary::after { transform: rotate(90deg); }
+details.fold[open] > :not(summary) { margin: 0 18px 14px; }
+details.fold[open] > :last-child { margin-bottom: 18px; }
+/* Glance row at the top. */
+.dock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; position: sticky; top: 0; z-index: 30; background: var(--bg); padding: 6px 0 8px; margin: 0 -4px; }
+.tile { display: grid; justify-items: center; align-content: center; text-align: center; gap: 2px; text-decoration: none; color: var(--ink);
+  background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 8px 4px; min-height: 84px; min-width: 0; }
+.tile .ic { font-size: 22px; line-height: 1; }
+.tile b { font-family: var(--f-display); font-weight: 400; font-size: 24px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tile span:last-child { font-size: 13px; color: var(--muted); font-weight: 700; line-height: 1.15; }
+.tile.warn { grid-column: span 2; display: flex; justify-content: center; gap: 8px; min-height: 56px; }
+.scan-pin { left: auto; right: 16px; transform: none; padding: 12px 18px; }
+.tile.on { border-color: var(--gold); background: var(--gold-soft); }
+.tile.on b { color: var(--gold); }
+.tile.bad { border-color: var(--hot); background: var(--hot-soft); }
+.tile.bad b { color: var(--hot); }
+.tile.good b { color: var(--ok); }
+.tile.warn { border-color: var(--hot); background: var(--hot-soft); }
+#fp-card, #req-card, #end-card, #laptop-card, #ph-card, #rk-card { scroll-margin-top: 110px; }
+.tipalert { position: fixed; inset: 0; z-index: 48; display: grid; place-content: center; text-align: center; gap: 16px; padding: 24px;
+  background: #1a0f00; color: #fff; border: 10px solid var(--gold); animation: tipflash 0.8s steps(2, jump-none) infinite; }
+.tipalert .big { font-family: var(--f-display); font-size: clamp(40px, 12vw, 72px); line-height: 1.05; color: var(--gold); }
+.tipalert .who { font-size: clamp(34px, 10vw, 56px); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.tipalert .rw { font-size: 22px; font-weight: 700; color: var(--muted); }
+.tipalert .ta-btns { display: grid; gap: 12px; width: min(100%, 420px); margin: 8px auto 0; }
+.tipalert button { min-height: 68px; font-size: 22px; }
+.tipalert button.ghost { color: #fff; border-color: #fff; }
+.tipalert small { font-size: 17px; color: var(--muted); }
+@keyframes tipflash { 0% { border-color: var(--gold); } 100% { border-color: var(--hot); } }
+#dk-fp.on { animation: tipflash 0.8s steps(2, jump-none) infinite; }
+@media (prefers-reduced-motion: reduce) { .tipalert, #dk-fp.on { animation: none; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>🎤 Host page<small>Oke Night. Secret songs, tips and host settings. Only the host can open this page.<br><span id="venue-name"></span></small></h1>
+  <h1>🎤 Host<small id="venue-name"></small></h1>
 
   <section class="card" id="login" hidden>
     <h2 id="login-h">Host key</h2>
@@ -128,107 +206,176 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   </section>
 
   <div id="app" hidden>
-    <section class="card">
-      <h2>Alerts</h2>
-      <p class="hint" id="alert-state">Turn alerts on to get a flashing screen, a sound and a buzz on this phone when a secret song is sung. Keep this page open.</p>
-      <div class="row"><button type="button" id="alerts-btn">Turn on alerts</button><button type="button" class="ghost small" id="test-btn">Send a test push</button></div>
-      <p class="hint" id="ntfy">For alerts when this page is closed: in the <b>Oke Night</b> phone app, open “Host of this bar?” on the first screen and enter your host key. As a backup, install the free <b>ntfy</b> app, tap <b>+</b>, and subscribe to <code id="topic">…</code>. <a id="topic-link" href="#" target="_blank" rel="noopener" style="color:var(--hot)">Open it</a></p>
+    <!-- Glance row: what needs you right now. Each tile jumps to its card. -->
+    <nav class="dock" id="dock" aria-label="Tonight at a glance">
+      <a class="tile" href="#fp-card" id="dk-fp"><span class="ic">⚡</span><b id="dk-fp-n">0</b><span>Fast pass</span></a>
+      <a class="tile" href="#req-card" id="dk-req"><span class="ic">🎵</span><b id="dk-req-n">0</b><span>Requests</span></a>
+      <a class="tile" href="#end-card" id="dk-end"><span class="ic">🕐</span><b id="dk-end-n">–</b><span id="dk-end-s">Ends</span></a>
+      <a class="tile" href="#laptop-card" id="dk-lap"><span class="ic" id="dk-lap-i">💻</span><b id="dk-lap-n">…</b><span>Laptop</span></a>
+      <a class="tile warn" href="#ph-card" id="dk-ph" hidden><span class="ic">📸</span><b id="dk-ph-n">0</b><span>Photos to check</span></a>
+      <a class="tile warn" href="#rk-card" id="dk-rk" hidden><span class="ic">🎸</span><b id="dk-rk-n">0</b><span>Looks to check</span></a>
+    </nav>
+
+    <section class="card" id="alerts-card">
+      <div class="row"><button type="button" class="big" id="alerts-btn">🔔 Turn on alerts</button></div>
+      <p class="hint" id="alert-state">Flash + sound when a secret song is sung. Keep this page open.</p>
+      <details class="info"><summary>ⓘ Alerts when this page is closed</summary>
+        <p class="hint" id="ntfy">In the <b>Oke Night</b> phone app, open “Host of this bar?” on the first screen and enter your host key. Backup: install the free <b>ntfy</b> app, tap <b>+</b>, and subscribe to <code id="topic">…</code>. <a id="topic-link" href="#" target="_blank" rel="noopener" style="color:var(--hot)">Open it</a></p>
+        <div class="row"><button type="button" class="ghost small" id="test-btn">Send a test push</button></div>
+      </details>
     </section>
 
-    <section class="card" id="line-card" hidden>
-      <h2>The line vs closing</h2>
-      <p class="line-big" id="line-big"></p>
-      <p class="hint" id="line-detail"></p>
-      <div class="row" id="line-actions"></div>
-      <p class="hint">Checked every minute all night. You get a push (same ntfy topic as above) when the line starts running past the end time, and a last-call nudge 30 minutes before the end.</p>
+    <section class="card hotcard" id="fp-card">
+      <h2 id="fp-h">⚡ Fast passes</h2>
+      <p class="hint">Check the tip came in, tap <b>Paid</b>, then move their slip up.</p>
+      <ul class="list" id="fp-list"></ul>
+      <details id="fp-done-box" hidden><summary>Handled tonight</summary><ul class="list" id="fp-done"></ul></details>
+      <details class="info"><summary>💲 Price</summary>
+        <form class="row" id="fp-form"><label style="flex:1">Fast pass price, $ (0 = off)<input id="fp-price" type="number" min="0" max="200" step="1" inputmode="numeric"></label><button type="submit" class="small">Save</button><span class="hint" id="fp-saved"></span></form>
+        <p class="hint">Website only, never in the phone app. Nothing moves on its own; the order is always your call, and the crowd is told so. Paid names get a ⚡ on the phones and the TV.</p>
+      </details>
+    </section>
+
+    <section class="card" id="req-card">
+      <h2 id="req-h">🎵 Song requests</h2>
+      <ul class="list" id="req-list"></ul>
+      <details id="req-done-box" hidden><summary>Recently handled</summary><ul class="list" id="req-done"></ul></details>
+      <details class="info"><summary>ⓘ How requests work</summary>
+        <p class="hint">Songs people asked for that aren’t in the song list, most asked first. Mark each one so the person sees it on their phone. Bought a track? Download it on the karaoke laptop and the sync files it and marks it added by itself.</p>
+      </details>
+    </section>
+
+    <section class="card" id="end-card">
+      <h2>🕐 Closing time</h2>
+      <div id="line-card" hidden>
+        <p class="line-big" id="line-big"></p>
+        <p class="hint" id="line-detail"></p>
+        <div class="row" id="line-actions"></div>
+      </div>
+      <label class="endpick" for="end-time" id="end-label">When does karaoke end?</label>
+      <select id="end-time" class="big-select"></select>
+      <details class="info"><summary>ⓘ What this does</summary>
+        <p class="hint" id="end-note">The TV counts down to the end and warns the crowd when the line runs past it. You get a push when the line starts running past the end, and a last-call nudge 30 minutes before.</p>
+      </details>
     </section>
 
     <section class="card" id="laptop-card">
-      <h2>Karaoke laptop</h2>
-      <p class="hint" id="laptop-state">Checking…</p>
+      <h2>💻 Karaoke laptop</h2>
+      <p class="status" id="laptop-state">Checking…</p>
       <p class="hint" id="laptop-mic"></p>
-      <p class="hint">From 30 minutes before each night, you get a push (same ntfy topic as above) if the laptop stops checking in or the karaoke app isn’t open. The laptop’s sync updates itself, so there are no files to copy.</p>
+      <details class="info"><summary>ⓘ About laptop alerts</summary>
+        <p class="hint">From 30 minutes before each night, you get a push if the laptop stops checking in or the karaoke app isn’t open. The laptop’s sync updates itself.</p>
+      </details>
     </section>
 
-    <section class="card" id="nights-card">
-      <h2>Karaoke nights</h2>
-      <p class="hint">Bar closed or the night moved? Turn a night off and the site treats it as an off night: no “karaoke tonight” push to the crowd, no laptop alerts, no TV countdown or morning report, and phones show the next night instead.</p>
-      <ul class="nights" id="nights-list"></ul>
-      <label class="hint" for="end-time" id="end-label" style="display:block;margin-top:14px">When does karaoke end?</label>
-      <select id="end-time"></select>
-      <p class="hint" id="end-note">The TV counts down to the end and tells the crowd when the line is running past it.</p>
+    <section class="card" id="mic-card">
+      <h2>👏 Crowd meter mic</h2>
+      <div class="row"><button type="button" class="big" id="mic-btn">Start listening</button><span class="db" id="mic-db"></span></div>
+      <div class="meter" aria-hidden="true"><i id="mic-bar"></i></div>
+      <p class="hint" id="mic-state"></p>
+      <details class="info"><summary>ⓘ When to use this</summary>
+        <p class="hint">Scores the applause after each song. The laptop listens on its own. This phone can listen too as a backup: park it at the host table, away from the speakers, and leave this page open. Only loudness numbers are sent, never sound.</p>
+      </details>
     </section>
 
-    <section class="card">
-      <h2>Bar owner report</h2>
-      <p class="hint">Numbers from each night (songs, singers, first-timers, busiest hour, applause) compared with the weeks before. No song titles or singer names. It’s pushed to you the morning after each night.</p>
-      <div class="row"><a class="btn-link" id="report-link" href="report" target="_blank" rel="noopener">Open the latest report</a></div>
-      <p class="hint" id="owner-state"></p>
-      <div class="row"><button type="button" class="ghost small" id="owner-btn">Make an alert link for the owner</button><button type="button" class="ghost small" id="owner-off" hidden>Turn off owner alerts</button></div>
+    <section class="card" id="secret-card">
+      <h2>🤫 Secret songs</h2>
+      <h3 class="sub">Found</h3>
+      <ul class="list" id="found-list"></ul>
+      <h3 class="sub" id="hidden-h">Hidden</h3>
+      <ul class="list" id="hidden-list"></ul>
+      <details class="info"><summary>➕ Hide a song</summary>
+        <form id="add" class="card" style="padding:0;border:0;background:none">
+          <label>Song title<input id="title" list="titles" required maxlength="120" placeholder="e.g. Bohemian Rhapsody" autocomplete="off"></label>
+          <label>Artist (optional)<input id="artist" list="artists" maxlength="120" placeholder="e.g. Queen" autocomplete="off"></label>
+          <label>Reward<input id="reward" maxlength="160" placeholder="e.g. Free shot at the bar" autocomplete="off"></label>
+          <button type="submit">Hide it</button>
+          <p class="err" id="add-err"></p>
+        </form>
+        <p class="hint">Counts when someone sings that title from now on. Capitals, punctuation and “(Live)” don’t matter.</p>
+      </details>
+      <datalist id="titles"></datalist><datalist id="artists"></datalist>
     </section>
 
-    <section>
-      <h2 id="fp-h">⚡ Fast passes</h2>
-      <p class="hint" style="margin-bottom:8px">People who tipped to move up the line (website only, never in the phone app). Nothing moves on its own: check the tip came in, tap <b>Paid</b>, then move their slip up in the karaoke app. Paid names get a ⚡ on the phones and the TV. The order is always your call, and the crowd is told so. New ones also push to the ntfy topic below.</p>
-      <ul class="list" id="fp-list"></ul>
-      <details id="fp-done-box" hidden><summary class="hint">Handled tonight</summary><ul class="list" id="fp-done"></ul></details>
-      <form class="row" id="fp-form" style="margin-top:8px"><label style="flex:1">Fast pass price in dollars (0 turns it off)<input id="fp-price" type="number" min="0" max="200" step="1" inputmode="numeric"></label><button type="submit" class="small">Save</button><span class="hint" id="fp-saved"></span></form>
-    </section>
+    <h2 class="group">Check on</h2>
 
-    <section>
-      <h2 id="req-h">Song requests</h2>
-      <p class="hint" style="margin-bottom:8px">Songs people asked for that aren’t in the song list, most asked first. Mark each one so the person who asked sees it on their phone. New requests also push to the ntfy topic below. Bought a track? Download it on the karaoke laptop and the sync files it into your karaoke songs folder and marks the request added by itself.</p>
-      <ul class="list" id="req-list"></ul>
-      <details id="req-done-box" hidden><summary class="hint">Recently handled</summary><ul class="list" id="req-done"></ul></details>
-    </section>
-
-    <section id="leads-box" hidden>
-      <h2 id="leads-h">Bars interested in Oke Night</h2>
-      <p class="hint" style="margin-bottom:8px">From the “Bring Oke Night to your bar” form on okenight.com, newest first. The ntfy push only says one came in; the details are here. Remove a lead once you’ve followed up, so their contact details aren’t kept longer than needed.</p>
-      <ul class="list" id="leads-list"></ul>
-    </section>
-
-    <section>
-      <h2>Take a singer off the site</h2>
-      <p class="hint" style="margin-bottom:8px">When someone asks (at the bar, or by email to info@synthwaveweb.com), type their singer name exactly as the site shows it. Their songs stay in the night’s totals, but the name becomes “Removed singer” and a number everywhere on this bar’s pages, including songs they sing later. This can’t be undone. <a href="/privacy">Privacy page</a></p>
-      <form class="row" id="erase-form">
-        <input id="erase-name" maxlength="80" autocomplete="off" placeholder="Singer name" aria-label="Singer name to remove" style="flex:1;min-width:12em">
-        <button type="submit" class="ghost small">Remove name</button>
-      </form>
-      <p class="hint" id="erase-msg" role="status" aria-live="polite"></p>
-    </section>
-
-    <section>
-      <h2 id="ph-h">Singer photos</h2>
-      <p class="hint" style="margin-bottom:8px">Singers can add a photo for their name from their phone (tap their circle after “That’s me”). Remove anything that isn’t OK. “Remove and block” also stops new photos for that name, for example when someone used another person’s name.</p>
-      <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="ph-approval"> Check new photos before they show (recommended; you get a push when one is waiting)</label>
+    <details class="card fold" id="ph-card">
+      <summary><h2 id="ph-h">📸 Singer photos</h2></summary>
+      <p class="hint">Remove anything that isn’t OK. “Remove and block” stops new photos for that name.</p>
+      <label class="check"><input type="checkbox" id="ph-approval"> Check new photos before they show</label>
       <div id="ph-reports-box" hidden>
-        <h3 style="margin:8px 0 6px;font-size:17px">Reports</h3>
-        <p class="hint" style="margin-bottom:6px">People can report a photo or a name from their phone. A photo reported by two different people is hidden until you look at it.</p>
+        <h3 class="sub">Reports</h3>
+        <p class="hint">A photo reported by two people is hidden until you look.</p>
         <ul class="rep-list" id="ph-reports"></ul>
       </div>
-      <h3 id="ph-wait-h" style="margin:8px 0 6px;font-size:17px" hidden>Waiting for you</h3>
+      <h3 class="sub" id="ph-wait-h" hidden>Waiting for you</h3>
       <ul class="ph-list" id="ph-wait" hidden></ul>
-      <h3 id="ph-live-h" style="margin:8px 0 6px;font-size:17px" hidden>On the site</h3>
+      <h3 class="sub" id="ph-live-h" hidden>On the site</h3>
       <ul class="ph-list" id="ph-list"></ul>
       <p class="hint" id="ph-blocked" hidden></p>
-    </section>
+    </details>
 
-    <section>
-      <h2 id="rk-h">Rock-star looks</h2>
-      <p class="hint" style="margin-bottom:8px">Singers can have AI redraw their photo in a music era’s look (70s glam, 90s grunge…). A new look shows only on the singer’s own phone until you tap “OK for TV”. Remove anything that isn’t OK, or that looks like a real famous person.</p>
+    <details class="card fold" id="rk-card">
+      <summary><h2 id="rk-h">🎸 Rock-star looks</h2></summary>
+      <p class="hint">A new look shows only on the singer’s phone until you tap “OK for TV”. Remove anything that isn’t OK or looks like a real famous person.</p>
       <ul class="ph-list" id="rk-list"></ul>
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>Songbook</h2>
-      <p class="hint">Which songs people can search in the Songbook tab. Use your own list if your songs come from somewhere else, or add your extra songs on top of the full catalog.</p>
+    <details class="card fold" id="draft-card">
+      <summary><h2 id="draft-h">🏈 Crowd draft</h2></summary>
+      <p class="hint">Remove anything that isn’t fun. Block someone who doesn’t want to be drafted.</p>
+      <ul class="list" id="draft-list"></ul>
+      <p class="hint" id="draft-blocked" hidden></p>
+    </details>
+
+    <details class="card fold" id="duet-card">
+      <summary><h2 id="duet-h">🤝 Duet finder</h2></summary>
+      <ul class="list" id="duet-list"></ul>
+    </details>
+
+    <details class="card fold" id="leads-box" hidden>
+      <summary><h2 id="leads-h">🏢 Bars interested</h2></summary>
+      <p class="hint">From the “Bring Oke Night to your bar” form, newest first. Remove a lead once you’ve followed up.</p>
+      <ul class="list" id="leads-list"></ul>
+    </details>
+
+    <h2 class="group">⚙️ Setup <span>(before the show)</span></h2>
+
+    <details class="card fold" id="nights-card">
+      <summary><h2>📅 Karaoke nights</h2></summary>
+      <p class="hint">Bar closed or night moved? Turn it off: no crowd reminder, laptop alerts, TV countdown or report.</p>
+      <ul class="nights" id="nights-list"></ul>
+    </details>
+
+    <details class="card fold" id="tips-card">
+      <summary><h2>💸 Tips</h2></summary>
+      <form class="card" id="tips-form" style="padding:0;border:0;background:none">
+        <p class="hint">Fill in any you use. Everything here is public.</p>
+        <label>Venmo<input id="venmo" maxlength="31" placeholder="@your-handle" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Cash App<input id="cashapp" maxlength="21" placeholder="$YourCashtag" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>PayPal<input id="paypal" maxlength="60" placeholder="paypal.me/yourname" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Zelle (email or US mobile)<input id="zelle" maxlength="100" placeholder="you@example.com or 312-555-0123" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Card tips (Stripe payment link, website only)<input id="card" maxlength="120" placeholder="https://buy.stripe.com/…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <details class="info"><summary>ⓘ Zelle, card tips and the tip menu</summary>
+          <p class="hint">Zelle has no pay link, so phones show it with a Copy button. Card tips: in Stripe, make a payment link with “Customers choose what to pay” and paste it here; Stripe takes its usual card fee.</p>
+          <p class="hint">Each tip menu item opens the tipper’s pick with the amount filled in (Venmo adds the note too). Leave the amount empty to let people type their own. Perks are on the honor system.</p>
+        </details>
+        <h3 class="sub">Tip menu</h3>
+        <div class="list" id="tip-rows"></div>
+        <div class="row"><button type="button" class="ghost small" id="tip-add">Add an item</button><button type="button" class="ghost small" id="tip-default">Use the default menu</button></div>
+        <div class="row"><button type="submit">Save tips</button><a class="hint" id="venmo-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check Venmo</a><a class="hint" id="cashapp-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check Cash App</a><a class="hint" id="paypal-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check PayPal</a><a class="hint" id="card-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check card link</a><span class="hint" id="tips-saved"></span></div>
+      </form>
+    </details>
+
+    <details class="card fold" id="sb-card">
+      <summary><h2>📖 Songbook</h2></summary>
+      <p class="hint">Which songs people can search on their phones.</p>
       <div class="sb-src" id="sb-src" role="radiogroup" aria-label="Songbook source">
         <label><input type="radio" name="sb-src" value="catalog"> <span>The full catalog <span class="hint" id="sb-n-catalog"></span></span></label>
         <label><input type="radio" name="sb-src" value="mine"> <span>Only my songbook <span class="hint" id="sb-n-mine"></span></span></label>
         <label><input type="radio" name="sb-src" value="both"> <span>Both</span></label>
       </div>
-      <label>Upload your songbook (a CSV or text file, one song per row with title and artist; save Excel sheets as CSV first)<input type="file" id="sb-file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+      <label>Upload your songbook (CSV or text, one song per row with title and artist)<input type="file" id="sb-file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
       <div id="sb-step" hidden>
         <p class="hint" id="sb-found"></p>
         <div class="sb-map" id="sb-map"></div>
@@ -236,11 +383,11 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
         <div class="row"><button type="button" id="sb-go">Upload</button><span class="hint" id="sb-progress"></span></div>
       </div>
       <div class="row"><button type="button" class="ghost small" id="sb-clear" hidden>Delete my songbook</button><span class="hint" id="sb-status"></span></div>
-    </section>
+    </details>
 
-    <section class="card" id="btn-card">
-      <h2 id="btn-h">Bar buttons</h2>
-      <p class="hint">Wireless buttons around the bar that send an emoji to whoever is singing. It floats up the TV like a phone tap. Each button gets its own secret link: paste it into the button’s app (for Flic: Internet Request, GET). Presses only count while someone is singing, and each button is limited to a few presses every 10 seconds.</p>
+    <details class="card fold" id="btn-card">
+      <summary><h2 id="btn-h">🔘 Bar buttons</h2></summary>
+      <p class="hint">Wireless buttons that send an emoji to the TV while someone sings. Each gets its own secret link (for Flic: Internet Request, GET).</p>
       <form class="row" id="btn-add">
         <input id="btn-label" maxlength="40" placeholder="Button name, e.g. Pool table" autocomplete="off" style="flex:1 1 180px">
         <select id="btn-r" aria-label="What a plain press sends"></select>
@@ -256,86 +403,46 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
         <div class="row"><button type="button" class="small" id="btn-done">I saved it</button><span class="hint" id="btn-copied" role="status" aria-live="polite"></span></div>
       </div>
       <ul class="list" id="btn-list"></ul>
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>Crowd meter mic</h2>
-      <p class="hint">Scores the applause after each song. The karaoke laptop listens on its own when its sync is running. This phone can listen too, as a backup or a second spot: park it at the host table, away from the speakers, and leave this page open. Only loudness numbers are sent, never sound.</p>
-      <div class="row"><button type="button" id="mic-btn">Start listening</button><span class="db" id="mic-db"></span></div>
-      <div class="meter" aria-hidden="true"><i id="mic-bar"></i></div>
-      <p class="hint" id="mic-state"></p>
-    </section>
-
-    <section class="card">
-      <h2>You, the host</h2>
+    <details class="card fold" id="you-card">
+      <summary><h2>🎤 You, the host</h2></summary>
       <form class="card" id="host-form" style="padding:0;border:0;background:none">
-        <label>Your singer name, as it shows on the site. The site and TV show it with a 🎤 Host tag. Leave it empty for no tag.<input id="host-name" maxlength="40" placeholder="e.g. Bleacher Jeff" autocomplete="off"></label>
+        <label>Your singer name as the site shows it (gets a 🎤 Host tag; empty = no tag)<input id="host-name" maxlength="40" placeholder="e.g. Bleacher Jeff" autocomplete="off"></label>
         <div class="row"><button type="submit" class="small">Save</button><span class="hint" id="host-saved"></span></div>
       </form>
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>Tips</h2>
-      <form class="card" id="tips-form" style="padding:0;border:0;background:none">
-        <p class="hint">Where people can tip you. Fill in any you use and leave the rest empty. Any one of them adds a 💸 Tip button to the phone site, and the TV shows them before the show. Everything here is public.</p>
-        <label>Venmo<input id="venmo" maxlength="31" placeholder="@your-handle" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <label>Cash App<input id="cashapp" maxlength="21" placeholder="$YourCashtag" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <label>PayPal<input id="paypal" maxlength="60" placeholder="paypal.me/yourname" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <label>Zelle (email or US mobile number you enrolled with)<input id="zelle" maxlength="100" placeholder="you@example.com or 312-555-0123" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <p class="hint">Zelle has no pay link, so phones show it with a Copy button and people send it from their bank app.</p>
-        <label>Card tips (a Stripe payment link)<input id="card" maxlength="120" placeholder="https://buy.stripe.com/…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <p class="hint">Lets people tip with a card, Apple Pay or Google Pay on the website (not in the phone app). In your Stripe account, make a payment link with “Customers choose what to pay” and paste it here. Tips go to your Stripe account, and Stripe takes its usual card fee.</p>
-        <p class="hint">Tip menu. Each one opens the tipper’s pick with the amount filled in (Venmo adds the note too). Leave the amount empty to let people type their own. Perks are on the honor system: you’ll see the note in Venmo (other apps show just the amount).</p>
-        <div class="list" id="tip-rows"></div>
-        <div class="row"><button type="button" class="ghost small" id="tip-add">Add an item</button><button type="button" class="ghost small" id="tip-default">Use the default menu</button></div>
-        <div class="row"><button type="submit" class="small">Save tips</button><a class="hint" id="venmo-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check Venmo</a><a class="hint" id="cashapp-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check Cash App</a><a class="hint" id="paypal-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check PayPal</a><a class="hint" id="card-test" target="_blank" rel="noopener" style="color:var(--hot)" hidden>Check card link</a><span class="hint" id="tips-saved"></span></div>
+    <details class="card fold" id="owner-card">
+      <summary><h2>📊 Bar owner report</h2></summary>
+      <p class="hint">Each night’s numbers vs the weeks before. No song titles or names. Pushed to you the morning after.</p>
+      <div class="row"><a class="btn-link" id="report-link" href="report" target="_blank" rel="noopener">Open the latest report</a></div>
+      <p class="hint" id="owner-state"></p>
+      <div class="row"><button type="button" class="ghost small" id="owner-btn">Make an alert link for the owner</button><button type="button" class="ghost small" id="owner-off" hidden>Turn off owner alerts</button></div>
+    </details>
+
+    <details class="card fold" id="erase-card">
+      <summary><h2>🚫 Take a singer off the site</h2></summary>
+      <p class="hint">When someone asks (at the bar, or by email to info@synthwaveweb.com), type their singer name exactly as the site shows it. Their songs stay in the totals, but the name becomes “Removed singer” everywhere, including later songs. This can’t be undone. <a href="/privacy">Privacy page</a></p>
+      <form class="row" id="erase-form">
+        <input id="erase-name" maxlength="80" autocomplete="off" placeholder="Singer name" aria-label="Singer name to remove" style="flex:1;min-width:12em">
+        <button type="submit" class="ghost small">Remove name</button>
       </form>
-    </section>
+      <p class="hint" id="erase-msg" role="status" aria-live="polite"></p>
+    </details>
 
-    <section class="card">
-      <h2>Hide a song</h2>
-      <form id="add" class="card" style="padding:0;border:0;background:none">
-        <label>Song title<input id="title" list="titles" required maxlength="120" placeholder="e.g. Bohemian Rhapsody" autocomplete="off"></label>
-        <label>Artist (optional, only that version counts)<input id="artist" list="artists" maxlength="120" placeholder="e.g. Queen" autocomplete="off"></label>
-        <label>Reward (shown once it’s found)<input id="reward" maxlength="160" placeholder="e.g. Free shot at the bar" autocomplete="off"></label>
-        <button type="submit">Hide it</button>
-        <p class="err" id="add-err"></p>
-      </form>
-      <datalist id="titles"></datalist><datalist id="artists"></datalist>
-      <p class="hint">It counts when someone sings that title from now on. Capitals, punctuation and “(Live)” bits don’t matter.</p>
-    </section>
-
-    <section>
-      <h2 id="hidden-h">Hidden</h2>
-      <ul class="list" id="hidden-list"></ul>
-    </section>
-    <section>
-      <h2>Found</h2>
-      <ul class="list" id="found-list"></ul>
-    </section>
-    <section>
-      <h2 id="draft-h">Crowd draft</h2>
-      <p class="hint" style="margin-bottom:8px">Picks the crowd made on their phones (a singer + a song), most seconded first. Remove anything that isn’t fun. Block someone who doesn’t want to be drafted and nobody can pick them again.</p>
-      <ul class="list" id="draft-list"></ul>
-      <p class="hint" id="draft-blocked" hidden></p>
-    </section>
-    <section>
-      <h2 id="duet-h">Duet finder</h2>
-      <p class="hint" style="margin-bottom:8px">People looking for a duet partner tonight, and the matches. Remove anything that isn’t fun.</p>
-      <ul class="list" id="duet-list"></ul>
-    </section>
     <div class="row"><button type="button" class="ghost small" id="logout">Log out of this phone</button></div>
   </div>
 
   <section class="card scan" id="scan-card" aria-label="Scan code for the crowd">
-    <h2>Crowd scan code</h2>
-    <p class="hint">Hold your phone out. People scan this to open tonight’s page on their own phones.</p>
+    <h2>📱 Crowd scan code</h2>
+    <p class="hint">Hold your phone out. People scan this to open tonight’s page.</p>
     <button type="button" class="code" id="scan-qr" aria-label="QR code for the crowd page. Tap to show it full screen."></button>
     <div class="url" id="scan-url"></div>
   </section>
 </main>
 
-<button type="button" class="scan-pin" id="scan-pin">📱 Show scan code</button>
+<button type="button" class="scan-pin" id="scan-pin">📱 Scan code</button>
 <div class="scan-full" id="scan-full" hidden role="dialog" aria-label="Scan code for the crowd">
   <div class="big">Scan to join<br>Oke Night</div>
   <div class="code" id="scan-qr-full" role="img" aria-label="QR code for the crowd page"></div>
@@ -343,6 +450,17 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   <small>Tap anywhere to close</small>
 </div>
 
+<div class="tipalert" id="tipalert" hidden role="alertdialog" aria-modal="true" aria-labelledby="ta-h" aria-describedby="ta-who">
+  <div class="big" id="ta-h">⚡ Fast pass!</div>
+  <div class="who" id="ta-who"></div>
+  <div class="rw" id="ta-rw"></div>
+  <div class="ta-btns">
+    <button type="button" class="go" id="ta-paid">✅ Tip came in · Paid</button>
+    <button type="button" class="no" id="ta-no">❌ No tip</button>
+    <button type="button" class="ghost" id="ta-later">Got it, check later</button>
+  </div>
+  <small id="ta-more"></small>
+</div>
 <div class="alarm" id="alarm" hidden role="alertdialog" aria-modal="true" aria-labelledby="alarm-h" aria-describedby="alarm-who">
   <div class="big" id="alarm-h">Secret song!</div>
   <div class="who" id="alarm-who"></div>
@@ -608,7 +726,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     renderEnd(d.end_night);
     renderLineCheck(d.line, d.end_night);
     const du = d.duets || [], dul = $("duet-list"); dul.replaceChildren();
-    $("duet-h").textContent = "Duet finder (" + du.length + ")";
+    $("duet-h").textContent = "🤝 Duet finder (" + du.length + ")";
     if (!du.length) dul.append(el("li", "s", "Nobody is looking for a duet partner right now."));
     du.forEach((x) => { const li = el("li");
       li.append(el("span", "t", "“" + x.title + "”" + (x.artist ? " – " + x.artist : "")), el("span", "s", x.partner ? "🤝 " + x.by + " + " + x.partner : "🎤 " + x.by + " needs a partner"));
@@ -617,16 +735,17 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     renderPhotos(d.photos || [], d.reports || [], d.photo_approval !== false);
     renderStyled(d.styled || []);
     renderButtons(d.buttons || []);
+    try { renderDock(d); } catch (e) {} // the glance row never stops the rest of the page from drawing
     // Fast passes: tonight's, waiting first. Paid / No tip; the host moves the slip in the karaoke app.
     const fps = d.fast_passes || [], fw = fps.filter((x) => x.status === "waiting"), fh = fps.filter((x) => x.status !== "waiting");
-    $("fp-h").textContent = "⚡ Fast passes (" + fw.length + " waiting)";
+    $("fp-h").textContent = "⚡ Fast passes" + (fw.length ? " (" + fw.length + ")" : "");
     if (!fpSet && d.fastpass_price != null) { $("fp-price").value = d.fastpass_price; fpSet = true; }
     const fpl = $("fp-list"); fpl.replaceChildren();
-    if (!fw.length) fpl.append(el("li", "s", d.fastpass_price ? "No fast passes waiting. Price: $" + d.fastpass_price + "." : "Fast passes are off (price is $0)."));
+    if (!fw.length) fpl.append(el("li", "s", d.fastpass_price ? "None waiting ($" + d.fastpass_price + ")" : "Off (price is $0)"));
     fw.forEach((x) => { const li = el("li");
-      li.append(el("span", "t", "⚡ " + x.singer), el("span", "s", "Asked " + when(x.created_at) + " · check your tips for $" + (d.fastpass_price || "?")));
+      li.append(el("span", "t", "⚡ " + x.singer), el("span", "s", "$" + (d.fastpass_price || "?") + " · asked " + when(x.created_at)));
       const row = el("div", "row");
-      [["✅ Paid", "paid"], ["❌ No tip", "no"]].forEach(([t, st]) => { const b = el("button", "ghost small", t); b.type = "button"; b.onclick = () => act({ action: "fastpass_set", id: x.id, status: st }); row.append(b); });
+      [["✅ Paid", "paid", "go"], ["❌ No tip", "no", "no"]].forEach(([t, st, c]) => { const b = el("button", c, t); b.type = "button"; b.onclick = () => act({ action: "fastpass_set", id: x.id, status: st }); row.append(b); });
       li.append(row); fpl.append(li); });
     const fdl = $("fp-done"); fdl.replaceChildren(); $("fp-done-box").hidden = !fh.length;
     fh.forEach((x) => { const li = el("li");
@@ -634,15 +753,16 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
       const row = el("div", "row"), b = el("button", "ghost small", "Undo"); b.type = "button"; b.onclick = () => act({ action: "fastpass_set", id: x.id, status: "waiting" });
       const rm = el("button", "ghost small", "Remove"); rm.type = "button"; rm.onclick = () => act({ action: "fastpass_remove", id: x.id });
       row.append(b, rm); li.append(row); fdl.append(li); });
+    try { tipAlerts(fw, d.fastpass_price); } catch (e) {} // full-screen "someone tipped" pop-up the host must answer
     // Song requests from the Songbook
     const rq = d.requests || [], rl = $("req-list"); rl.replaceChildren();
-    $("req-h").textContent = "Song requests (" + rq.length + ")";
+    $("req-h").textContent = "🎵 Song requests" + (rq.length ? " (" + rq.length + ")" : "");
     if (!rq.length) rl.append(el("li", "s", "No open requests."));
     rq.forEach((x) => { const li = el("li");
       li.append(el("span", "t", "“" + x.title + "”" + (x.artist ? " – " + x.artist : "")),
         el("span", "s", (x.votes > 1 ? "🙋 " + x.votes + " asked · " : "") + (x.names ? "from " + x.names + " · " : "") + when(x.created_at)));
       const row = el("div", "row");
-      [["✅ Added", "added"], ["❌ Not available", "unavailable"]].forEach(([t, st]) => { const b = el("button", "ghost small", t); b.type = "button"; b.onclick = () => act({ action: "request_done", id: x.id, status: st }); row.append(b); });
+      [["✅ Added", "added", "go"], ["❌ Not available", "unavailable", "no"]].forEach(([t, st, c]) => { const b = el("button", c, t); b.type = "button"; b.onclick = () => act({ action: "request_done", id: x.id, status: st }); row.append(b); });
       const rm = el("button", "ghost small", "Remove"); rm.type = "button"; rm.onclick = async () => { if (await ask("Remove this request? The person who asked won’t see an answer.")) act({ action: "request_remove", id: x.id }); };
       row.append(rm);
       // Where to get it: a licensed karaoke store (an affiliate link, KV_AFF), and official karaoke channels on YouTube.
@@ -660,7 +780,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     $("leads-box").hidden = !Array.isArray(d.leads);
     if (Array.isArray(d.leads)) {
       const ll = $("leads-list"); ll.replaceChildren();
-      $("leads-h").textContent = "Bars interested in Oke Night (" + d.leads.length + ")";
+      $("leads-h").textContent = "🏢 Bars interested (" + d.leads.length + ")";
       if (!d.leads.length) ll.append(el("li", "s", "No leads yet."));
       d.leads.forEach((x) => { const li = el("li");
         li.append(el("span", "t", x.bar + (x.city ? " (" + x.city + ")" : "")),
@@ -679,7 +799,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     if (!$("erase-msg").dataset.busy) $("erase-msg").textContent = er.length ? er.length + (er.length === 1 ? " singer has" : " singers have") + " been taken off the site." : "";
     // Crowd draft picks and blocked names
     const dr = d.drafts || [], dl = $("draft-list"); dl.replaceChildren();
-    $("draft-h").textContent = "Crowd draft (" + dr.length + ")";
+    $("draft-h").textContent = "🏈 Crowd draft (" + dr.length + ")";
     if (!dr.length) dl.append(el("li", "s", "No draft picks for " + (d.draft_night || "tonight") + " yet."));
     dr.forEach((x) => { const li = el("li");
       li.append(el("span", "t", x.singer + " → “" + x.title + "”"), el("span", "s", (x.artist ? x.artist + " · " : "") + "👍 " + x.votes + " · drafted by " + x.by + " · " + when(x.created_at)));
@@ -718,6 +838,24 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     if (r.ok) $("erase-name").value = "";
     setTimeout(() => { delete m.dataset.busy; }, 15000);
   };
+  // Glance row: counts that need the host now, closing time and laptop health. Each tile jumps to its card.
+  function renderDock(d) {
+    const fw = (d.fast_passes || []).filter((x) => x.status === "waiting").length, rq = (d.requests || []).length;
+    const tile = (id, n, cls) => { $(id + "-n").textContent = n; $(id).className = "tile" + (cls ? " " + cls : ""); };
+    tile("dk-fp", fw, fw ? "on" : ""); tile("dk-req", rq, rq ? "on" : "");
+    const l = d.line, en = d.end_night;
+    const endLbl = (l && l.end_label) || (en && en.choices && (en.choices.find((c) => en.hours ? c.hours === en.hours : c.regular) || {}).label) || "–";
+    tile("dk-end", endLbl.replace(":00", "").replace(" ", ""), l && l.over_s > 0 ? "bad" : "");
+    $("dk-end-s").textContent = l && l.over_s > 0 ? "Runs over" : l && l.count ? l.count + " in line" : "Ends";
+    const h = d.sync_health, mins = h && h.ts ? (Date.now() / 1000 - h.ts) / 60 : null;
+    const up = mins != null && mins <= 15 && h.app_open !== false;
+    tile("dk-lap", mins == null ? "No sign" : up ? "OK" : mins > 15 ? "Offline" : "App closed", up ? "good" : "bad");
+    $("dk-lap-i").textContent = up ? "🟢" : "🔴";
+    const ph = (d.photos || []).filter((p) => p.has_img && !p.blocked && p.pending).length, rk = (d.styled || []).filter((x) => !x.approved).length;
+    $("dk-ph").hidden = !ph; $("dk-ph-n").textContent = ph; $("dk-rk").hidden = !rk; $("dk-rk-n").textContent = rk;
+  }
+  // Tapping a tile opens a folded card before jumping to it.
+  $("dock").addEventListener("click", (ev) => { const a = ev.target.closest("a.tile"); if (!a) return; const t = document.querySelector(a.getAttribute("href")); if (t && t.tagName === "DETAILS") t.open = true; });
   // The laptop's last check-in, whether the karaoke app is open, and whether its sync script is the newest.
   function renderLaptop(h) {
     const p = $("laptop-state");
@@ -777,7 +915,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     $("ph-approval").checked = approval;
     const shown = list.filter((p) => p.has_img && !p.blocked && !p.pending), waiting = list.filter((p) => p.has_img && !p.blocked && p.pending);
     const blocked = list.filter((p) => p.blocked), ul = $("ph-list"), wl = $("ph-wait");
-    $("ph-h").textContent = "Singer photos (" + shown.length + (waiting.length ? ", " + waiting.length + " waiting" : "") + ")";
+    $("ph-h").textContent = "📸 Singer photos (" + shown.length + (waiting.length ? ", " + waiting.length + " waiting" : "") + ")";
     $("ph-wait-h").hidden = wl.hidden = !waiting.length; $("ph-live-h").hidden = !waiting.length;
     wl.replaceChildren(...waiting.map((p) => photoCard(p, true)));
     ul.replaceChildren();
@@ -806,7 +944,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   function renderStyled(list) {
     const sig = JSON.stringify(list); if (sig === styledSig) return; styledSig = sig;
     const waiting = list.filter((x) => !x.approved).length, ul = $("rk-list");
-    $("rk-h").textContent = "Rock-star looks" + (waiting ? " (" + waiting + " waiting)" : list.length ? " (" + list.length + ")" : "");
+    $("rk-h").textContent = "🎸 Rock-star looks" + (waiting ? " (" + waiting + " waiting)" : list.length ? " (" + list.length + ")" : "");
     ul.replaceChildren();
     if (!list.length) ul.append(el("li", "s", "No rock-star looks yet."));
     list.forEach((x) => {
@@ -853,7 +991,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   let btnSig = "";
   function renderButtons(list) {
     const sig = JSON.stringify(list); if (sig === btnSig) return; btnSig = sig;
-    $("btn-h").textContent = "Bar buttons" + (list.length ? " (" + list.length + ")" : "");
+    $("btn-h").textContent = "🔘 Bar buttons" + (list.length ? " (" + list.length + ")" : "");
     const ul = $("btn-list"); ul.replaceChildren();
     list.forEach((b) => {
       const li = el("li"), row = el("div", "row");
@@ -1014,7 +1152,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch (e) {}
     try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {}
     alertsOn = true;
-    $("alerts-btn").textContent = "Alerts on ✓"; $("alert-state").innerHTML = '<span class="alerts-on">Alerts are on.</span> Keep this page open (the screen stays awake).';
+    $("alerts-btn").textContent = "🔔 Alerts on ✓"; $("alert-state").innerHTML = '<span class="alerts-on">Alerts are on.</span> Keep this page open.';
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); if (alertsOn && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } });
 
@@ -1035,6 +1173,40 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     clearInterval(beepT); let n = 0;
     beepT = setInterval(() => { beep(0.35); if (++n % 4 === 0) try { navigator.vibrate && navigator.vibrate([300, 100, 300]); } catch (e) {} if (n > 60) stop(); }, 700);
   }
+  // ---------- tip alerts: a new fast pass takes over the screen until the host answers it ----------
+  // Shown once per fast pass on this phone (kept in localStorage), oldest first, and again on reload until answered.
+  const TA_SEEN = "okenight-host-tipseen:" + SLUG;
+  let taSeen = new Set(JSON.parse(store.get(TA_SEEN) || "[]")), taQueue = [], taCur = null, taBeep = 0, taPrice = 0;
+  function tipAlerts(waiting, price) {
+    taPrice = price || 0;
+    const ids = new Set(waiting.map((x) => x.id));
+    taQueue = taQueue.filter((x) => ids.has(x.id)); // handled somewhere else: drop it
+    waiting.slice().sort((a, b) => a.created_at - b.created_at).forEach((x) => {
+      if (!taSeen.has(x.id) && !taQueue.some((q) => q.id === x.id) && !(taCur && taCur.id === x.id)) taQueue.push(x); });
+    if (taCur && !ids.has(taCur.id)) taDone(false);
+    if (!taCur) taNext();
+    else $("ta-more").textContent = taQueue.length ? "+" + taQueue.length + " more waiting" : "";
+  }
+  function taNext() {
+    taCur = taQueue.shift() || null;
+    if (!taCur) { $("tipalert").hidden = true; clearInterval(taBeep); return; }
+    $("ta-who").textContent = taCur.singer;
+    $("ta-rw").textContent = "Wants to skip ahead" + (taPrice ? " · check your tips for $" + taPrice : "");
+    $("ta-more").textContent = taQueue.length ? "+" + taQueue.length + " more waiting" : "";
+    $("tipalert").hidden = false;
+    try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 600]); } catch (e) {}
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("⚡ Fast pass: " + taCur.singer, { body: "Check your tips" + (taPrice ? " for $" + taPrice : ""), tag: "fp-" + taCur.id }); } catch (e) {}
+    clearInterval(taBeep); let n = 0; beep(0.25);
+    taBeep = setInterval(() => { if (++n > 20) return clearInterval(taBeep); beep(0.2); }, 3000); // a short chirp every 3 s for a minute
+  }
+  function taDone(markSeen = true) {
+    clearInterval(taBeep);
+    if (taCur && markSeen) { taSeen.add(taCur.id); store.set(TA_SEEN, JSON.stringify([...taSeen].slice(-200))); }
+    taCur = null; taNext();
+  }
+  $("ta-paid").addEventListener("click", () => { const x = taCur; taDone(); if (x) act({ action: "fastpass_set", id: x.id, status: "paid" }); });
+  $("ta-no").addEventListener("click", () => { const x = taCur; taDone(); if (x) act({ action: "fastpass_set", id: x.id, status: "no" }); });
+  $("ta-later").addEventListener("click", () => taDone());
   let alarmFrom = null; // where focus was before the alarm, to put it back
   function stop() {
     clearInterval(beepT); if ($("alarm").hidden) return;
