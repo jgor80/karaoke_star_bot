@@ -389,6 +389,21 @@ details.singer.song summary .main-t { font-weight: 600; }
 #fp-dlg .search { margin-top: 4px; }
 #fp-pay { display: block; text-align: center; text-decoration: none; width: 100%; margin: 12px 0 8px; font-size: 18px; min-height: 50px; }
 .fp-err { color: var(--hot); font-size: 15px; min-height: 1em; margin: 0; }
+/* the whole line, in a drop-down under the line card; your own spot is highlighted */
+details.line-all { border-top: 1px solid var(--line); padding-top: 6px; }
+details.line-all summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--ink); }
+details.line-all summary::-webkit-details-marker { display: none; }
+details.line-all summary .chev { color: var(--muted); transition: transform .15s; }
+details.line-all[open] summary .chev { transform: rotate(180deg); }
+.line-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
+.line-list li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 10px; background: var(--panel-2); font-size: 16px; }
+.line-list .n { color: var(--muted); font-weight: 700; text-align: right; }
+.line-list .who { overflow-wrap: anywhere; }
+.line-list .w { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.line-list li.me-spot { background: var(--gold-soft); border: 1px solid var(--gold); }
+.line-list li.me-spot .who { color: var(--gold); font-weight: 700; }
+.line-list li.late .w { color: var(--hot); }
+.line-hint { font-size: 15px; color: var(--muted); margin: 6px 0 0; }
 .line-warn { font-size: 16px; font-weight: 600; color: var(--ink); background: var(--hot-soft, rgba(255,92,157,.15)); border: 1px solid var(--hot); border-radius: 10px; padding: 8px 10px; }
 
 /* "that's me" card */
@@ -1309,7 +1324,29 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
       b.append(el("span", "fe", "⚡"), mid, el("span", "fa", "$" + money(tips.fastpass)));
       b.onclick = openFastPass; box.append(b);
     }
+    box.append(lineDropdown(items, starts, paid, at, endAt));
     box.append(el("div", "line-note", "Wait times are estimates from song lengths. The order of the line can change at the KJ’s discretion."));
+  }
+  // The whole line in a drop-down, with your own spot highlighted. Stays open across the live refreshes.
+  let lineOpen = false;
+  function lineDropdown(items, starts, paid, at, endAt) {
+    const d = el("details", "line-all"); d.open = lineOpen;
+    d.addEventListener("toggle", () => { lineOpen = d.open; });
+    const sm = el("summary");
+    sm.append(el("span", null, at >= 0 ? "See the whole line · you're #" + (at + 1) : "See the whole line (" + items.length + ")"), el("span", "chev", "▾"));
+    const ol = el("ol", "line-list");
+    items.forEach((q, i) => {
+      const late = endAt && now() + starts[i] > endAt;
+      const li = el("li", (i === at ? "me-spot" : "") + (late ? " late" : ""));
+      const who = (paid.has(fpKey(q.singer)) ? "⚡ " : "") + (clean(q.singer) || "someone") + (i === at ? " (you)" : "");
+      li.append(el("span", "n", "#" + (i + 1)), el("span", "who", who), el("span", "w", i === 0 && starts[0] < 60 ? "next" : "~" + waitLabel(starts[i])));
+      if (late) li.title = "After karaoke is set to end";
+      ol.append(li);
+    });
+    d.append(sm, ol);
+    if (at < 0) d.append(el("p", "line-hint", "Not seeing yourself? Send a reaction with the name on your slip, or tap your name and pick “That’s me”, and your spot lights up here."));
+    if (fastPasses.length) d.append(el("p", "line-hint", "⚡ = fast pass"));
+    return d;
   }
 
   // ---------- dares, watch, unlocked badges ----------
