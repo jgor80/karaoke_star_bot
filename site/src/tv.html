@@ -46,6 +46,15 @@ header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-i
 .tally div { background: var(--panel); border: 2px solid var(--line); border-radius: calc(1.6 * var(--u)); padding: calc(1.2 * var(--u)) calc(2 * var(--u));
   text-align: center; font-family: var(--f-mono); font-size: calc(1.7 * var(--u)); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); min-width: calc(13 * var(--u)); }
 .tally strong { display: block; font-family: var(--f-display); font-weight: 400; font-size: calc(5 * var(--u)); color: var(--ink); letter-spacing: 0; line-height: 1.1; }
+/* Tip the host: the host's Venmo (from /host tip settings) stays in the header all night. */
+/* It sits on the logo row (to the right of the logo), so the header doesn't get taller. */
+.brandrow { display: flex; align-items: center; gap: calc(2.4 * var(--u)); min-width: 0; }
+.tipjar { display: inline-flex; align-items: baseline; gap: calc(1 * var(--u)); background: var(--gold-soft); border: 2px solid var(--gold); border-radius: 999px;
+  padding: calc(.6 * var(--u)) calc(2 * var(--u)); min-width: 0; white-space: nowrap; overflow: hidden; }
+.tipjar small { font-family: var(--f-mono); font-size: calc(1.8 * var(--u)); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.tipjar b { font-size: calc(3 * var(--u)); font-weight: 800; color: var(--gold); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; }
+.tipjar span { font-size: calc(2 * var(--u)); color: var(--muted); }
+body.embed .tipjar { display: none !important; }
 .qr { display: grid; justify-items: center; gap: calc(.6 * var(--u)); }
 .qr .code { background: #fff; padding: calc(.8 * var(--u)); border-radius: calc(1 * var(--u)); width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
 .qr .code img, .qr .code canvas { width: 100% !important; height: 100% !important; display: block; }
@@ -263,7 +272,8 @@ body.embed .line-tv { display: none !important; }
 <body>
 <header>
   <div>
-    <div class="logo"><img class="mark" src="/icons/mark-96.png" alt="" width="48" height="48"><span class="word">Oke <span>Night</span></span></div>
+    <div class="brandrow"><div class="logo"><img class="mark" src="/icons/mark-96.png" alt="" width="48" height="48"><span class="word">Oke <span>Night</span></span></div>
+      <div class="tipjar" id="tipjar" hidden><small>💸 Tip the KJ</small><b id="tipjar-h"></b><span id="tipjar-w"></span></div></div>
     <div class="title" id="title">Loading the awards…</div>
     <div class="kicker" id="kicker"></div>
   </div>
@@ -676,6 +686,7 @@ body.embed .line-tv { display: none !important; }
       base = data;
       if (data.served_at) clockSkew = data.served_at - Date.now() / 1000;
       avatars = data.avatars || {}; styled = data.styled || {};
+      try { tipJar(data.tips); } catch (e) {}
       const v = build(data);
       // Pre-show preview (see previewInfo). If anything in it goes wrong, fall back to the normal screen.
       let pv = null;
@@ -708,6 +719,17 @@ body.embed .line-tv { display: none !important; }
     } catch (e) {
       setStatus(lastView ? "Can't reach the stats right now. Showing what we had." : "Couldn't load the stats. Retrying…", true);
     }
+  }
+
+  // ---------- tip the host (header, all the time) ----------
+  // Venmo first; if the host didn't set one, the first other payment app they filled in on /host.
+  function tipJar(T) {
+    T = T || {};
+    const way = T.venmo ? ["Venmo", "@" + String(T.venmo).replace(/^@/, "")] : T.cashapp ? ["Cash App", "$" + String(T.cashapp).replace(/^\$/, "")]
+      : T.paypal ? ["PayPal", "paypal.me/" + T.paypal] : T.zelle ? ["Zelle", String(T.zelle)] : null;
+    $("tipjar").hidden = !way;
+    if (!way) return;
+    $("tipjar-h").textContent = way[1]; $("tipjar-w").textContent = "on " + way[0];
   }
 
   // ---------- secret song moment ----------
