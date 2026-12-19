@@ -1,8 +1,11 @@
-// "Film them": a rock-star camera for filming a friend on the mic (phone page, website only for now).
+// "Film them": a rock-star camera for filming a friend on the mic (phone page and the Oke Night app).
 //
 // Stage filters drawn over the phone's own camera, a music-video title card that knows who is singing, pyro that
 // fires when the room gets loud, other phones' emoji reactions floating up, and an Oke Night tag. Record a clip
 // (up to 60 s) or take a photo, then share it from the phone's own share sheet or save it.
+// In the app, a finished video is re-encoded on the phone to a standard MP4 (H.264 + AAC, the OkeClip plugin in
+// app/ios/App/App/OkeClipPlugin.swift and app/android/.../OkeClipPlugin.java) so every social app takes it, then shared
+// with the Share plugin or saved to the photo library. On the website, the browser records MP4 where it can.
 //
 // Legal and privacy rules this file keeps on purpose (see privacy.html "Camera" and terms.html "Videos you make"):
 // - Nothing leaves the phone. No upload, no server call, no analytics on what is filmed. The clip is a local blob
@@ -89,6 +92,7 @@
     stopStream(s);
     if (s.audio) try { s.audio.close(); } catch (e) {}
     if (s.url) URL.revokeObjectURL(s.url);
+    clearClips();
     s.root.remove();
     document.documentElement.style.overflow = "";
   }
@@ -368,6 +372,24 @@
     return "oke-night-" + stamp + (kind === "photo" ? ".jpg" : /mp4/.test(type) ? ".mp4" : ".webm");
   }
 
+  // ---------- in the app: native share, save and convert ----------
+  function nativeApi() {
+    try { const C = window.Capacitor; if (window.OKE_APP && C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Filesystem && C.Plugins.Share) return C.Plugins; } catch (e) {}
+    return null;
+  }
+  function b64(blob) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(blob); }); }
+  // Writes the clip into the app's cache folder in pieces (a whole clip in one bridge call is too big), returns its file URI.
+  async function toFile(P, blob, name) {
+    const FS = P.Filesystem, path = "clips/" + name, CH = 3 * 262144; // a multiple of 3, so each piece is whole base64
+    for (let i = 0; i < blob.size; i += CH) {
+      const data = await b64(blob.slice(i, i + CH));
+      if (i === 0) await FS.writeFile({ path, data, directory: "CACHE", recursive: true });
+      else await FS.appendFile({ path, data, directory: "CACHE" });
+    }
+    return (await FS.getUri({ path, directory: "CACHE" })).uri;
+  }
+  function clearClips() { const P = nativeApi(); if (P) P.Filesystem.rmdir({ path: "clips", directory: "CACHE", recursive: true }).catch(() => {}); }
+
   // After recording: watch it back, then Share (the phone's share sheet) or Save. Nothing is sent anywhere by us.
   function review(s, blob, kind) {
     cancelAnimationFrame(s.raf);
@@ -378,15 +400,44 @@
     prev.src = s.url; if (kind !== "photo") { prev.controls = true; prev.playsInline = true; prev.setAttribute("playsinline", ""); prev.loop = true; prev.autoplay = true; }
     prev.alt = "Your rock-star " + kind;
     const acts = mk("div", "okc-acts"), share = mk("button", "okc-go", "📲 Share"), save = mk("button", "okc-ghost", "⬇️ Save"), again = mk("button", "okc-ghost", "↩ Retake");
+    const note = mk("div", "okc-msg"); note.setAttribute("role", "status"); note.setAttribute("aria-live", "polite"); note.style.gridColumn = "1 / -1";
     share.type = save.type = again.type = "button";
-    const name = fileName(kind, blob.type), file = new File([blob], name, { type: blob.type });
+    const name = fileName(kind, blob.type);
+    again.addEventListener("click", () => { sh.remove(); if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } if (st === s) loop(); });
+    acts.append(share, save, again, note);
+    sh.append(prev, acts); s.root.append(sh);
+
+    const P = nativeApi();
+    if (P) {
+      // App: write the clip to a file, make it a standard MP4, then use the phone's own share sheet and photo library.
+      share.disabled = save.disabled = true; note.textContent = kind === "photo" ? "" : "Getting your clip ready for social…";
+      let uri = null;
+      const ready = (async () => {
+        uri = await toFile(P, blob, name);
+        if (kind !== "photo" && P.OkeClip) { try { uri = (await P.OkeClip.convert({ path: uri })).path || uri; } catch (e) {} }
+        return uri;
+      })();
+      ready.then(() => { share.disabled = save.disabled = false; note.textContent = ""; }, () => { note.textContent = "Couldn’t get the clip ready. Try Retake."; });
+      share.addEventListener("click", async () => { try { await ready; await P.Share.share({ files: [uri], dialogTitle: "Share your rock-star " + kind }); } catch (e) {} });
+      save.addEventListener("click", async () => {
+        try { await ready; } catch (e) { return; }
+        if (!P.OkeClip) { P.Share.share({ files: [uri] }).catch(() => {}); return; }
+        try { await P.OkeClip.save({ path: uri, kind }); note.textContent = kind === "photo" ? "Saved to your photos." : "Saved to your videos."; }
+        catch (e) {
+          if (e && e.code === "unsupported") { P.Share.share({ files: [uri] }).catch(() => {}); return; } // older Android: save from the share sheet
+          note.textContent = (e && e.message) || "Couldn’t save it.";
+        }
+      });
+      return;
+    }
+
+    // Website: the browser's share sheet with the file, or a plain download.
+    const file = new File([blob], name, { type: blob.type });
     const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-    if (!canShare) share.hidden = true;
+    if (!canShare) { share.hidden = true; save.className = "okc-go"; }
+    if (kind !== "photo" && !/mp4/.test(blob.type)) note.textContent = "This browser saves WebM video, which some social apps won’t take. Updating the browser, or the Oke Night app, saves MP4.";
     share.addEventListener("click", async () => { try { await navigator.share({ files: [file], title: "Oke Night" }); } catch (e) {} });
     save.addEventListener("click", () => { const a = mk("a"); a.href = s.url; a.download = name; document.body.append(a); a.click(); a.remove(); });
-    again.addEventListener("click", () => { sh.remove(); if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } if (st === s) loop(); });
-    acts.append(share, save, again); if (!canShare) save.className = "okc-go";
-    sh.append(prev, acts); s.root.append(sh);
   }
 
   function react(emoji) {

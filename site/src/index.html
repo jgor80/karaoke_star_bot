@@ -1208,9 +1208,9 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     heroBackdrop();
     $("hero-artist").textContent = last ? [last.artist, last.release_year].filter(Boolean).join(" · ") + (singing || !tonight ? "" : (last.artist ? " · " : "") + ago(last.played_at)) : "";
     $("hero-bar").hidden = !singing; $("hero-meta").hidden = !singing;
-    // "Film them" (cam.js): website only for now; the camera reads who's on the mic every frame from camNow.
+    // "Film them" (cam.js, website and app): the camera reads who's on the mic every frame from camNow.
     camNow = singing && last ? { singer: clean(last.as_typed || last.singer) || "", title: last.title || "", artist: last.artist || "" } : null;
-    $("cam-btn").hidden = !singing || !!window.OKE_APP || !(window.OkeCam && OkeCam.supported());
+    $("cam-btn").hidden = !singing || !(window.OkeCam && OkeCam.supported());
     if (singing) {
       $("hero-fill").style.width = Math.min(100, (100 * elapsed) / len) + "%";
       const idx = n ? n.rows.length : 0;
