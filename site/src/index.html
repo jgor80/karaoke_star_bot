@@ -195,6 +195,7 @@ main { padding-block: 16px 24px; }
 .hero-meta { width: 100%; display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 15px; color: #e6d8ea; font-variant-numeric: tabular-nums; }
 .hero.idle { border-color: var(--line); background: linear-gradient(180deg, #2a1731, #1d0f24); }
 .hero.idle .who { font-size: clamp(24px, 7.5vw, 32px); }
+.cam-btn { margin-top: 12px; width: 100%; }
 .offnote { font-size: 16px; color: var(--muted); margin-top: 8px; }
 
 /* the singer's awards and badges, on the live box */
@@ -749,6 +750,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
         <div class="wins" id="hero-wins" aria-label="Awards and badges" hidden></div>
         <div class="bar" id="hero-bar" hidden><i id="hero-fill"></i></div>
         <div class="hero-meta" id="hero-meta" hidden></div>
+        <button class="act cam-btn" id="cam-btn" type="button" hidden>🎥 Film them like a rock star</button>
         <div class="offnote" id="hero-off" hidden></div>
       </div>
       <div class="rx" id="rx" hidden>
@@ -1048,6 +1050,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
 <script src="/art.js"></script>
 <script src="/duets.js"></script>
 <script src="/picker.js"></script>
+<script src="/cam.js"></script>
 <script>
 (function () {
   const REFRESH_MS = 30000;
@@ -1060,6 +1063,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   const VENUE = window.OKE_VENUE || { slug: "wbl", name: "Welcome Back Lounge", day_name: "Sunday", path: "/wbl/" };
   const SITE = window.OKE_SITE || location.origin; // the app runs from capacitor://, so links and QR codes point at the site
   const VENUE_URL = SITE + VENUE.path;
+  let camNow = null; // who's on the mic, for the "Film them" camera's title card (cam.js)
   $("where-name").textContent = VENUE.name;
   try { localStorage.setItem("oke_venue", VENUE.slug); } catch (e) {}
   let secrets = { found: [], left: 0 }; // from /api/plays: secret songs found so far + how many are still hidden
@@ -1204,6 +1208,9 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     heroBackdrop();
     $("hero-artist").textContent = last ? [last.artist, last.release_year].filter(Boolean).join(" · ") + (singing || !tonight ? "" : (last.artist ? " · " : "") + ago(last.played_at)) : "";
     $("hero-bar").hidden = !singing; $("hero-meta").hidden = !singing;
+    // "Film them" (cam.js): website only for now; the camera reads who's on the mic every frame from camNow.
+    camNow = singing && last ? { singer: clean(last.as_typed || last.singer) || "", title: last.title || "", artist: last.artist || "" } : null;
+    $("cam-btn").hidden = !singing || !!window.OKE_APP || !(window.OkeCam && OkeCam.supported());
     if (singing) {
       $("hero-fill").style.width = Math.min(100, (100 * elapsed) / len) + "%";
       const idx = n ? n.rows.length : 0;
@@ -1704,6 +1711,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   let deviceId = store.get(DEV_KEY);
   if (!/^[a-f0-9]{32}$/.test(deviceId || "")) { const a = new Uint8Array(16); crypto.getRandomValues(a); deviceId = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); store.set(DEV_KEY, deviceId); }
+  $("cam-btn").addEventListener("click", () => OkeCam.open({ now: () => camNow, venue: { name: VENUE.name, url: (location.host || "okenight.com") + VENUE.path.replace(/\/$/, "") } }));
   let rx = { play: null, counts: {}, mine: {}, blockedUntil: 0, closed: false, lastTap: 0, msgT: 0, pollT: 0 };
   const RX = OkeAwards.REACTIONS, RX_BY = new Map(RX.map((x) => [x.k, x]));
   function reactName() { const n = store.get(NAME_KEY); if (n) return n; const me = getMe(), e = me && people.get(me); return e ? e.name : ""; }
@@ -1742,9 +1750,14 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     clearTimeout(rx.pollT);
     const play = rx.play; if (!play) return;
     if (!document.hidden) {
-      try { const r = await fetch("api/reactions?play=" + encodeURIComponent(play), { cache: "no-store" }); if (r.ok) { const d = await r.json(); if (rx.play === play) { rx.counts = maxCounts(rx.counts, d.counts || {}); paintRx(); } } } catch (e) {}
+      try { const r = await fetch("api/reactions?play=" + encodeURIComponent(play), { cache: "no-store" }); if (r.ok) { const d = await r.json(); if (rx.play === play) { const was = rx.counts; rx.counts = maxCounts(rx.counts, d.counts || {}); camFloat(was, rx.counts); paintRx(); } } } catch (e) {}
     }
     if (rx.play === play) rx.pollT = setTimeout(pollRx, 4000);
+  }
+  // New reactions from other phones float up in the "Film them" camera, when it's open (a few at most per poll).
+  function camFloat(was, now) {
+    if (!window.OkeCam) return;
+    let n = 0; Object.entries(now).forEach(([k, c]) => { for (let i = (was[k] || 0); i < c && n < 4; i++, n++) OkeCam.react((RX_BY.get(k) || {}).e); });
   }
   // A cached count can lag behind what we just saw from our own tap; never show a count going down.
   function maxCounts(a, b) { const o = { ...a }; Object.entries(b).forEach(([k, n]) => { o[k] = Math.max(o[k] || 0, n); }); return o; }
