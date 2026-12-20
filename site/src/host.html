@@ -186,6 +186,16 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
 @keyframes tipflash { 0% { border-color: var(--gold); } 100% { border-color: var(--hot); } }
 #dk-fp.on { animation: tipflash 0.8s steps(2, jump-none) infinite; }
 @media (prefers-reduced-motion: reduce) { .tipalert, #dk-fp.on { animation: none; } }
+.tipalert { place-content: start center; overflow-y: auto; padding-top: max(24px, env(safe-area-inset-top, 0px)); }
+.tipalert .big { font-size: clamp(32px, 9vw, 56px); }
+.ta-steps { margin: 0 auto; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; width: min(100%, 460px); text-align: left; }
+.ta-steps li { counter-increment: st; display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; background: rgba(255,255,255,.07); border-radius: 14px; padding: 10px 12px; font-size: 20px; line-height: 1.3; }
+.ta-steps li::before { content: counter(st); display: grid; place-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gold); color: #1a0f00; font-weight: 800; font-size: 20px; }
+.ta-steps b { color: var(--gold); }
+.tipalert .ta-btns { position: sticky; bottom: 0; background: #1a0f00; padding: 10px 0 max(6px, env(safe-area-inset-bottom, 0px)); margin-top: 0; }
+.tipalert .ta-btns button { min-height: 60px; }
+.tipalert { gap: 12px; }
+.ta-steps small { display: block; font-size: 16px; color: var(--muted); margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -454,6 +464,7 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
   <div class="big" id="ta-h">⚡ Fast pass!</div>
   <div class="who" id="ta-who"></div>
   <div class="rw" id="ta-rw"></div>
+  <ol class="ta-steps" id="ta-steps"></ol>
   <div class="ta-btns">
     <button type="button" class="go" id="ta-paid">✅ Tip came in · Paid</button>
     <button type="button" class="no" id="ta-no">❌ No tip</button>
@@ -744,6 +755,7 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
     if (!fw.length) fpl.append(el("li", "s", d.fastpass_price ? "None waiting ($" + d.fastpass_price + ")" : "Off (price is $0)"));
     fw.forEach((x) => { const li = el("li");
       li.append(el("span", "t", "⚡ " + x.singer), el("span", "s", "$" + (d.fastpass_price || "?") + " · asked " + when(x.created_at)));
+      try { const pl = fastPassPlan(x.singer, d); if (pl) li.append(el("span", "rw", pl.pos < 0 ? "Not in the line yet · goes in at #" + pl.target + " after " + pl.afterName : pl.already ? "Already #" + (pl.pos + 1) + " · leave it" : "Move #" + (pl.pos + 1) + " → #" + pl.target + " (after " + pl.afterName + ")")); } catch (e) {}
       const row = el("div", "row");
       [["✅ Paid", "paid", "go"], ["❌ No tip", "no", "no"]].forEach(([t, st, c]) => { const b = el("button", c, t); b.type = "button"; b.onclick = () => act({ action: "fastpass_set", id: x.id, status: st }); row.append(b); });
       li.append(row); fpl.append(li); });
@@ -753,7 +765,7 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
       const row = el("div", "row"), b = el("button", "ghost small", "Undo"); b.type = "button"; b.onclick = () => act({ action: "fastpass_set", id: x.id, status: "waiting" });
       const rm = el("button", "ghost small", "Remove"); rm.type = "button"; rm.onclick = () => act({ action: "fastpass_remove", id: x.id });
       row.append(b, rm); li.append(row); fdl.append(li); });
-    try { tipAlerts(fw, d.fastpass_price); } catch (e) {} // full-screen "someone tipped" pop-up the host must answer
+    try { taData = d; tipAlerts(fw, d.fastpass_price); } catch (e) {} // full-screen "someone tipped" pop-up the host must answer
     // Song requests from the Songbook
     const rq = d.requests || [], rl = $("req-list"); rl.replaceChildren();
     $("req-h").textContent = "🎵 Song requests" + (rq.length ? " (" + rq.length + ")" : "");
@@ -1176,14 +1188,14 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
   // ---------- tip alerts: a new fast pass takes over the screen until the host answers it ----------
   // Shown once per fast pass on this phone (kept in localStorage), oldest first, and again on reload until answered.
   const TA_SEEN = "okenight-host-tipseen:" + SLUG;
-  let taSeen = new Set(JSON.parse(store.get(TA_SEEN) || "[]")), taQueue = [], taCur = null, taBeep = 0, taPrice = 0;
+  let taMove = null, taData = {}, taSeen = new Set(JSON.parse(store.get(TA_SEEN) || "[]")), taQueue = [], taCur = null, taBeep = 0, taPrice = 0;
   function tipAlerts(waiting, price) {
     taPrice = price || 0;
     const ids = new Set(waiting.map((x) => x.id));
     taQueue = taQueue.filter((x) => ids.has(x.id)); // handled somewhere else: drop it
     waiting.slice().sort((a, b) => a.created_at - b.created_at).forEach((x) => {
       if (!taSeen.has(x.id) && !taQueue.some((q) => q.id === x.id) && !(taCur && taCur.id === x.id)) taQueue.push(x); });
-    if (taCur && !ids.has(taCur.id)) taDone(false);
+    if (taCur && !taCur.moving && !ids.has(taCur.id)) taDone(false); // handled on another phone (not while showing the move step)
     if (!taCur) taNext();
     else $("ta-more").textContent = taQueue.length ? "+" + taQueue.length + " more waiting" : "";
   }
@@ -1191,7 +1203,9 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
     taCur = taQueue.shift() || null;
     if (!taCur) { $("tipalert").hidden = true; clearInterval(taBeep); return; }
     $("ta-who").textContent = taCur.singer;
-    $("ta-rw").textContent = "Wants to skip ahead" + (taPrice ? " · check your tips for $" + taPrice : "");
+    $("ta-h").textContent = "⚡ Fast pass!"; $("ta-paid").hidden = $("ta-no").hidden = false; $("ta-later").textContent = "Got it, check later"; $("ta-later").className = "ghost";
+    $("ta-rw").textContent = "Tipping " + (taPrice ? "$" + taPrice + " " : "") + "to skip ahead in line";
+    taSteps(taCur);
     $("ta-more").textContent = taQueue.length ? "+" + taQueue.length + " more waiting" : "";
     $("tipalert").hidden = false;
     try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 600]); } catch (e) {}
@@ -1199,12 +1213,51 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
     clearInterval(taBeep); let n = 0; beep(0.25);
     taBeep = setInterval(() => { if (++n > 20) return clearInterval(taBeep); beep(0.2); }, 3000); // a short chirp every 3 s for a minute
   }
+  // Step by step: where to look for the money, then exactly where their slip goes in the karaoke app's line.
+  const taNorm = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  function fastPassPlan(name, d) {
+    const order = (d.line && Array.isArray(d.line.order)) ? d.line.order : null;
+    if (!order || !order.length) return null;
+    const me = taNorm(name), pos = order.findIndex((n) => taNorm(n) === me);
+    // Never bump whoever is up next; then keep earlier paid fast passes ahead of this one.
+    const paid = new Set((d.fast_passes || []).filter((x) => x.status === "paid").map((x) => taNorm(x.singer)));
+    let after = 0;
+    while (after + 1 < order.length && after + 1 !== pos && paid.has(taNorm(order[after + 1]))) after++;
+    return { pos, total: order.length, target: after + 2, afterName: order[after], already: pos >= 0 && pos <= after + 1 };
+  }
+  function taSteps(x) {
+    const d = taData || {}, t = d.tips || {}, price = taPrice ? "$" + taPrice : "the tip";
+    const where = [t.venmo && "Venmo", t.cashapp && "Cash App", t.paypal && "PayPal", t.zelle && "Zelle", t.card && "card tips (Stripe)"].filter(Boolean);
+    const at = new Date(x.created_at * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    const li = (html) => { const e = el("li"), b = el("div"); b.innerHTML = html; e.append(b); return e; };
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const who = "<b>" + esc(x.singer) + "</b>", steps = [];
+    steps.push(li("Open " + (where.length ? where.map((w) => "<b>" + w + "</b>").join(" or ") : "your tip app") + " and look for <b>" + price + "</b> from " + who + "<small>Sent around " + at + ". It can come from a friend’s name, so go by the amount and time.</small>"));
+    steps.push(li("Got it? Tap <b>✅ Paid</b> below.<small>They get a ⚡ on the phones and the TV.</small>"));
+    const plan = fastPassPlan(x.singer, d);
+    if (!plan) steps.push(li("In the karaoke app, move " + who + "’s slip up to <b>right after whoever is up next</b>.<small>The line isn’t syncing right now, so the site can’t see the order.</small>"));
+    else if (plan.pos < 0) steps.push(li("Find " + who + "’s slip and put it at <b>#" + plan.target + "</b>, right after <b>" + esc(plan.afterName) + "</b>.<small>That name isn’t in the karaoke app’s line yet (" + plan.total + " waiting). Add their song there, or check the name on their slip.</small>"));
+    else if (plan.already) steps.push(li(who + " is already <b>#" + (plan.pos + 1) + "</b> of " + plan.total + ". Leave the slip where it is."));
+    else steps.push(li("In the karaoke app, drag " + who + " from <b>#" + (plan.pos + 1) + "</b> up to <b>#" + plan.target + "</b>, right after <b>" + esc(plan.afterName) + "</b>.<small>" + plan.total + " in line. Whoever is up next keeps their spot.</small>"));
+    taMove = steps[steps.length - 1];
+    steps.push(li("No tip after a few minutes? Tap <b>❌ No tip</b>.<small>Their slip stays where it was.</small>"));
+    $("ta-steps").replaceChildren(...steps);
+  }
   function taDone(markSeen = true) {
     clearInterval(taBeep);
     if (taCur && markSeen) { taSeen.add(taCur.id); store.set(TA_SEEN, JSON.stringify([...taSeen].slice(-200))); }
     taCur = null; taNext();
   }
-  $("ta-paid").addEventListener("click", () => { const x = taCur; taDone(); if (x) act({ action: "fastpass_set", id: x.id, status: "paid" }); });
+  // Paid: save it, then keep the "move the slip" step on screen until the host says it's done.
+  $("ta-paid").addEventListener("click", () => {
+    const x = taCur; if (!x) return;
+    act({ action: "fastpass_set", id: x.id, status: "paid" });
+    if (!taMove) return taDone();
+    taSeen.add(x.id); store.set(TA_SEEN, JSON.stringify([...taSeen].slice(-200))); clearInterval(taBeep);
+    x.moving = true; $("ta-h").textContent = "✅ Paid! Now move the slip"; $("ta-rw").textContent = "";
+    $("ta-steps").replaceChildren(taMove); taMove = null;
+    $("ta-paid").hidden = $("ta-no").hidden = true; $("ta-later").textContent = "✅ Done, slip moved"; $("ta-later").className = "go";
+  });
   $("ta-no").addEventListener("click", () => { const x = taCur; taDone(); if (x) act({ action: "fastpass_set", id: x.id, status: "no" }); });
   $("ta-later").addEventListener("click", () => taDone());
   let alarmFrom = null; // where focus was before the alarm, to put it back

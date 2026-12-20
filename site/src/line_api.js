@@ -38,7 +38,8 @@ export function estimateLine(queue, last, st, now, tz) {
   items.forEach((x) => { if (now + t > end) late.push(String(x.singer || "").trim() || "someone"); t += (Number(x.len) || DEFAULT_LEN) + GAP; });
   const finish = now + t;
   return { count: items.length, wait_s: Math.round(t), finish, finish_label: clock(finish, tz), end, end_label: clock(end, tz),
-    overtime: st.status === "overtime", end_set: !!st.end_set, left_s: Math.max(0, end - now), over_s: Math.max(0, Math.round(finish - end)), late };
+    overtime: st.status === "overtime", end_set: !!st.end_set, left_s: Math.max(0, end - now), over_s: Math.max(0, Math.round(finish - end)), late,
+    order: items.map((x) => String(x.singer || "").trim()) }; // singers still to sing, in order (host only: fast pass instructions)
 }
 
 async function inputs(env, venue, now) {
