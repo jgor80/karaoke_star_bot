@@ -51,6 +51,10 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // OkeClipPlugin: re-encodes "Film them" clips to a standard MP4 (H.264 + AAC) on the phone
+    implementation "androidx.media3:media3-transformer:1.8.0"
+    implementation "androidx.media3:media3-common:1.8.0"
+    implementation "androidx.annotation:annotation-experimental:1.4.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

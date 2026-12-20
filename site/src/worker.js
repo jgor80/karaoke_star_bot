@@ -49,6 +49,7 @@ import { SAMPLE_REPORT } from "./sample_report.js";
 import { handleDuet, duetBoard } from "./duets_api.js";
 import DUETS from "./duets.js";
 import PICKER from "./picker.js";
+import CAM from "./cam.js"; // "Film them" camera, runs only on the phone
 import { DEMO_VENUE, handleDemoApi } from "./demo.js"; // okenight.com/demo/: an always-on sample night
 import { handleLeague } from "./league_api.js";
 import LEAGUE from "./league.html";
@@ -108,7 +109,7 @@ const ensureCore = (env) => Promise.all([ensureVenueColumns(env, ["plays", "sync
 const html = (body, cache = "public, max-age=60", extra = {}) =>
   new Response(body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache, ...extra } });
 const js = (body) => new Response(body, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=300" } });
-const STATIC_JS = { "/bingo.js": BINGO, "/fun.js": FUN, "/songs.js": SONGS, "/drafts.js": DRAFTS, "/art.js": ART, "/awards.js": AWARDS, "/duets.js": DUETS, "/picker.js": PICKER };
+const STATIC_JS = { "/bingo.js": BINGO, "/fun.js": FUN, "/songs.js": SONGS, "/drafts.js": DRAFTS, "/art.js": ART, "/awards.js": AWARDS, "/duets.js": DUETS, "/picker.js": PICKER, "/cam.js": CAM };
 
 // Each venue page gets its venue as a global, so the page can say where it is before /api/plays loads.
 const withVenue = (page, venue) =>

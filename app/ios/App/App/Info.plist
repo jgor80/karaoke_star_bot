@@ -50,7 +50,11 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick a photo of you to show next to your singer name at the bar. Only the photo you choose is uploaded.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of you to show next to your singer name at the bar.</string>
+	<string>Take a photo of you for your singer name, and film singers with rock-star effects. Videos and photos you film stay on your phone unless you share them.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record the sound in your rock-star videos and time the fireworks effect to the crowd. Sound stays on your phone unless you share the video.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save your rock-star videos and photos to your photo library.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIRequiredDeviceCapabilities</key>
