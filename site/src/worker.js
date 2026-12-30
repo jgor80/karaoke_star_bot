@@ -17,6 +17,7 @@ import HOME from "./home.html";
 import { appPreflight, withAppCors } from "./origins.js"; // the phone app calls the API from its own origin
 import { VENUES, DEFAULT_VENUE, venueBySlug, publicVenue, ensureVenueColumns, withNightsOff } from "./venues.js";
 import { handleLead } from "./leads_api.js";
+import { handleVisit } from "./visits_api.js";
 import BINGO from "./bingo.js"; // imported as text, see [[rules]] in wrangler.toml
 import FUN from "./fun.js";
 import { scheduleStatus, localStampToUnix } from "./schedule.js";
@@ -138,6 +139,7 @@ async function handleApi(name, req, env, ctx, venue, url) {
   if (name === "duet") { await ensureCore(env); return handleDuet(req, env, venue); } // duet finder, see duets_api.js
   if (name === "host") { await ensureCore(env); return handleHost(req, env, venue); }
   if (name === "crowd") { await ensureCore(env); return handleCrowd(req, env, venue); } // the /host phone's crowd meter (host key only)
+  if (name === "visit") return handleVisit(req, env, venue, url); // anonymous "which sections get opened" counts, see visits_api.js
   if (name === "push") return handlePush(req, env, venue); // the phone app's push notifications, see push_api.js
   if (name === "request") return handleRequest(req, env, ctx, venue); // song requests for the host, see requests_api.js
   if (name === "fastpass") { await ensureCore(env); return handleFastPass(req, env, ctx, venue); } // tip-to-skip, host confirms, see fastpass_api.js

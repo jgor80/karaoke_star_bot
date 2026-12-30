@@ -59,7 +59,8 @@ body.embed .tipjar { display: none !important; }
 .qr .code { background: #fff; padding: calc(.8 * var(--u)); border-radius: calc(1 * var(--u)); width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
 .qr .code img, .qr .code canvas { width: 100% !important; height: 100% !important; display: block; }
 .qr small { font-family: var(--f-mono); font-size: calc(1.7 * var(--u)); color: var(--gold); }
-.qr .scan { font-size: calc(2 * var(--u)); color: var(--ink, #fff); letter-spacing: .02em; }
+.qr .scan { font-size: calc(2 * var(--u)); color: var(--ink, #fff); letter-spacing: .02em; text-align: center; max-width: calc(18 * var(--u)); line-height: 1.15; }
+.qr .scan.live { color: var(--gold); }
 
 .view { position: relative; overflow: hidden;
   -webkit-mask-image: linear-gradient(transparent, #000 calc(4 * var(--u)), #000 calc(100% - 6 * var(--u)), transparent);
@@ -278,7 +279,7 @@ body.embed .line-tv { display: none !important; }
     <div class="kicker" id="kicker"></div>
   </div>
   <div class="tally" id="tally"></div>
-  <div class="qr"><b class="scan">Scan to join</b><div class="code" id="qr"></div><small id="host">okenight.com</small></div>
+  <div class="qr"><b class="scan" id="scan">Scan to join</b><div class="code" id="qr"></div><small id="host">okenight.com</small></div>
 </header>
 <div class="view" id="view"><div class="reel" id="reel"></div></div>
 <aside class="line-tv" id="line-tv" hidden aria-live="polite"></aside>
@@ -586,9 +587,8 @@ body.embed .line-tv { display: none !important; }
     box.append(heading("On your phone tonight", "scan the code or open " + SHOW_URL));
     const f = el("div", "grid");
     [["🔥", "React to every song", "Tap 🔥 🎤 🍅 😴 on whoever is singing. The crowd’s taps decide some awards."],
+     ["📋", "See the line", "Check who’s up next and how long the wait is."],
      ["🎯", "Karaoke bingo", "Fill your card as the songs play."],
-     ["🗳️", "Crowd draft", "Draft a friend to sing a song. The crowd votes picks up."],
-     ["🤝", "Duet finder", "Looking for a partner? Post a song and find one."],
      ["📖", "Songbook", "Search every song and save a list for later."],
      ["🤫", "Secret songs", pv.secretsLeft ? pv.secretsLeft + " hidden songs win a prize when someone sings one." : "Some songs are secretly worth a prize."]]
       .forEach(([ic, nm, ds]) => { const c = el("article", "ub"); const i = el("span", "ic", ic); i.setAttribute("aria-hidden", "true"); c.append(i, el("div", "nm", nm), el("div", "ds", ds)); f.append(c); });
@@ -707,6 +707,8 @@ body.embed .line-tv { display: none !important; }
       try { renderLineTv(data, v); } catch (e) { $("line-tv").hidden = true; }
       if (!v) return setStatus("");
       watchRx(v.current);
+      // One clear ask while someone is on the mic: scan and react to them.
+      $("scan").textContent = v.current ? "Scan · tap 🔥 for the singer" : "Scan to join"; $("scan").classList.toggle("live", !!v.current);
       secretMoment(data);
       welcomeMoment(v);
       crowdMoment(data);

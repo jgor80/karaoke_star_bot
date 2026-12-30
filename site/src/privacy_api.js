@@ -174,6 +174,7 @@ export async function dailyCleanup(env, when = Date.now()) {
     ["UPDATE song_request_asks SET device_id = 'old' || rowid, ip_hash = NULL WHERE created_at < ? AND device_id NOT LIKE 'old%'", cut],
     ["UPDATE duets SET device_id = '', partner_device = NULL, ip_hash = NULL WHERE created_at < ? AND (device_id <> '' OR ip_hash IS NOT NULL OR partner_device IS NOT NULL)", cut],
     ["DELETE FROM leads WHERE created_at < ?", leadCut],
+    ["UPDATE visits SET net = NULL WHERE first_at < ? AND net IS NOT NULL", cut], // the counts stay, the network code goes
     // Every day, whether or not any bar had karaoke (scoring alone only runs when there are songs to score).
     ["DELETE FROM crowd_levels WHERE ts < ?", now - CROWD_KEEP_DAYS * 86400],
     ["UPDATE leads SET ip_hash = NULL WHERE created_at < ? AND ip_hash IS NOT NULL", cut],
