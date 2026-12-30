@@ -2,7 +2,7 @@
 // POST /api/lead {name, bar, city, contact, role, note, dev} -> {ok}
 // Saved to D1 (leads) and listed on the first venue's /host page (hostLeads). The push to that venue's ntfy
 // topic only says a lead came in: ntfy.sh topics are public to anyone who knows the name, so the contact
-// details stay in D1. Nothing here is ever shown publicly. Limited per network per day so the form can't be used to flood the owner's phone.
+// details stay in D1. The owner also gets the whole lead by email (emailLead): private, so it carries the details. Nothing here is ever shown publicly. Limited per network per day so the form can't be used to flood the owner's phone.
 import { DEFAULT_VENUE, cfgKey } from "./venues.js";
 import { cleanText } from "./requests_api.js";
 import { networkHash } from "./net.js";
@@ -46,6 +46,7 @@ export async function handleLead(req, env, ctx) {
     .bind(lead.name || null, lead.bar, lead.city || null, lead.contact, lead.role || null, lead.note || null, ipHash, day, now, PER_IP_PER_DAY).run();
   if (!ins.meta.changes) return json({ error: "Thanks, we already have a few messages from you today. We’ll be in touch!" }, 429);
 
+  ctx.waitUntil(emailLead(env, lead).catch((e) => console.log("lead email failed: " + (e && e.message))));
   ctx.waitUntil((async () => {
     await hostPush(env, DEFAULT_VENUE, "New bar interested in Oke Night", lead.bar + (lead.city ? " (" + lead.city + ")" : "") + ". Details on the host page.");
     const t = await env.DB.prepare("SELECT v FROM host_config WHERE k = ?").bind(cfgKey(DEFAULT_VENUE, "ntfy_topic")).first().catch(() => null);
@@ -54,6 +55,35 @@ export async function handleLead(req, env, ctx) {
     await fetch("https://ntfy.sh/" + t.v, { method: "POST", body, headers: { Title: "New bar interested in Oke Night", Tags: "beers" } });
   })().catch(() => {}));
   return json({ ok: true });
+}
+
+// Email the lead to the owner through Cloudflare Email Service (the EMAIL binding in wrangler.toml). The owner's
+// address is not in this public repo: it is the LEAD_EMAIL secret, or else the "lead_email" row of host_config.
+// The okenight.com domain has to be onboarded for sending in the Cloudflare dashboard, or send() throws.
+const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export async function emailLead(env, lead) {
+  if (!env.EMAIL) return false;
+  let to = (env.LEAD_EMAIL || "").trim();
+  if (!to) {
+    const r = await env.DB.prepare("SELECT v FROM host_config WHERE k = 'lead_email'").first().catch(() => null);
+    to = ((r && r.v) || "").trim();
+  }
+  if (!EMAIL_RE.test(to)) return false;
+  const rows = [["Bar", lead.bar], ["City", lead.city], ["Name", lead.name], ["Role", lead.role], ["Contact", lead.contact], ["Note", lead.note]].filter((x) => x[1]);
+  const link = "https://okenight.com/" + DEFAULT_VENUE.slug + "/host";
+  const msg = {
+    from: { email: "leads@okenight.com", name: "Oke Night" },
+    to,
+    subject: "New bar lead: " + lead.bar + (lead.city ? " (" + lead.city + ")" : ""),
+    text: "Someone filled in the bar sign-up form on okenight.com.\n\n" + rows.map((x) => x[0] + ": " + x[1]).join("\n") + "\n\nAll leads: " + link,
+    html: "<p>Someone filled in the bar sign-up form on okenight.com.</p><table>" +
+      rows.map((x) => "<tr><td><b>" + x[0] + "</b></td><td>" + esc(x[1]) + "</td></tr>").join("") +
+      '</table><p><a href="' + link + '">All leads on the host page</a></p>',
+  };
+  if (EMAIL_RE.test(lead.contact)) msg.replyTo = lead.contact; // hitting Reply writes to the bar
+  await env.EMAIL.send(msg);
+  return true;
 }
 
 // For the first venue's /api/host: the newest leads. The owner runs that venue, so that's where they're read.
