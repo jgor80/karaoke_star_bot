@@ -222,6 +222,7 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
       <a class="tile" href="#req-card" id="dk-req"><span class="ic">🎵</span><b id="dk-req-n">0</b><span>Requests</span></a>
       <a class="tile" href="#end-card" id="dk-end"><span class="ic">🕐</span><b id="dk-end-n">–</b><span id="dk-end-s">Ends</span></a>
       <a class="tile" href="#laptop-card" id="dk-lap"><span class="ic" id="dk-lap-i">💻</span><b id="dk-lap-n">…</b><span>Laptop</span></a>
+      <a class="tile" href="#visits-box" id="dk-vis"><span class="ic">📱</span><b id="dk-vis-n">0</b><span>Phones on</span></a>
       <a class="tile warn" href="#ph-card" id="dk-ph" hidden><span class="ic">📸</span><b id="dk-ph-n">0</b><span>Photos to check</span></a>
       <a class="tile warn" href="#rk-card" id="dk-rk" hidden><span class="ic">🎸</span><b id="dk-rk-n">0</b><span>Looks to check</span></a>
     </nav>
@@ -343,6 +344,12 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
       <ul class="list" id="duet-list"></ul>
     </details>
 
+    <details class="card fold" id="visits-box">
+      <summary><h2 id="visits-h">📱 Phones on the site</h2></summary>
+      <p class="hint">How many phones opened your page each night, and what they opened on the latest night. Counted anonymously.</p>
+      <ul class="list" id="visits-nights"></ul>
+      <ul class="list" id="visits-tabs"></ul>
+    </details>
     <details class="card fold" id="leads-box" hidden>
       <summary><h2 id="leads-h">🏢 Bars interested</h2></summary>
       <p class="hint">From the “Bring Oke Night to your bar” form, newest first. Remove a lead once you’ve followed up.</p>
@@ -788,6 +795,17 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
       li.append(el("span", "t", "“" + x.title + "”" + (x.artist ? " – " + x.artist : "")), el("span", "s", (x.status === "added" ? "✅ Added" : "❌ Not available") + " · " + when(x.updated_at)));
       const b = el("button", "ghost small", "Undo"); b.type = "button"; b.onclick = () => act({ action: "request_done", id: x.id, status: "open" });
       const row = el("div", "row"); row.append(b); li.append(row); rdl.append(li); });
+    // Phones on the page: anonymous counts per night, and the sections opened on the latest night (visits_api.js)
+    { const vs = d.visits || {}, vn = vs.nights || [], vt = vs.tabs || [];
+      const TAB_NAMES = { tonight: "Tonight", songs: "Songs", play: "Play", awards: "Winners", singers: "Singers", "sg-find": "Songs · Find a song", "sg-mine": "Songs · My list",
+        "pl-bingo": "Play · Bingo", "pl-draft": "Play · Draft", "pl-dares": "Play · Dares", "pl-duets": "Play · Duets", "aw-night": "Winners · Nights", "aw-season": "Winners · Season",
+        "rec-fame": "Winners · Records", "rec-badges": "Winners · Badges", line: "Whole line opened", tips: "Tip menu opened", camera: "Film them camera" };
+      const nl = $("visits-nights"), tl = $("visits-tabs"); nl.replaceChildren(); tl.replaceChildren();
+      if (!vn.length) nl.append(el("li", "s", "No phones counted yet. Counting starts with the next visit."));
+      vn.forEach((x) => { const li = el("li"); li.append(el("span", "t", x.night), el("span", "s", x.phones + (x.phones === 1 ? " phone" : " phones") + (x.app_phones ? " (" + x.app_phones + " in the app)" : ""))); nl.append(li); });
+      if (vt.length) { const li = el("li", "s", "Opened on " + vn[0].night + ":"); tl.append(li); }
+      vt.forEach((x) => { const li = el("li"); li.append(el("span", "t", TAB_NAMES[x.tab] || x.tab), el("span", "s", x.phones + (x.phones === 1 ? " phone" : " phones") + " · " + x.opens + " opens")); tl.append(li); });
+    }
     // "Bring Oke Night to your bar" leads (first venue only; the server leaves leads out elsewhere)
     $("leads-box").hidden = !Array.isArray(d.leads);
     if (Array.isArray(d.leads)) {
@@ -795,7 +813,7 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
       $("leads-h").textContent = "🏢 Bars interested (" + d.leads.length + ")";
       if (!d.leads.length) ll.append(el("li", "s", "No leads yet."));
       d.leads.forEach((x) => { const li = el("li");
-        li.append(el("span", "t", x.bar + (x.city ? " (" + x.city + ")" : "")),
+        li.append(el("span", "t", (x.spam ? "🚫 Likely spam · " : "") + x.bar + (x.city ? " (" + x.city + ")" : "")),
           el("span", "s", (x.name ? x.name + (x.role ? ", " + x.role : "") + " · " : "") + x.contact + " · " + when(x.created_at)));
         if (x.note) li.append(el("span", "s", "“" + x.note + "”"));
         const row = el("div", "row");
@@ -864,6 +882,8 @@ details.fold[open] > :last-child { margin-bottom: 18px; }
     tile("dk-lap", mins == null ? "No sign" : up ? "OK" : mins > 15 ? "Offline" : "App closed", up ? "good" : "bad");
     $("dk-lap-i").textContent = up ? "🟢" : "🔴";
     const ph = (d.photos || []).filter((p) => p.has_img && !p.blocked && p.pending).length, rk = (d.styled || []).filter((x) => !x.approved).length;
+    const vs = d.visits || {}, vnow = (vs.nights || []).find((x) => x.night === vs.tonight);
+    tile("dk-vis", vnow ? vnow.phones : 0, vnow && vnow.phones ? "on" : "");
     $("dk-ph").hidden = !ph; $("dk-ph-n").textContent = ph; $("dk-rk").hidden = !rk; $("dk-rk-n").textContent = rk;
   }
   // Tapping a tile opens a folded card before jumping to it.

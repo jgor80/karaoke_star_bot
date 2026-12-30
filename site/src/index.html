@@ -806,9 +806,10 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   <section class="panel" id="p-play" role="tabpanel" aria-labelledby="t-play">
     <div class="seg" role="tablist" aria-label="Games" data-seg="pl">
       <button type="button" role="tab" aria-selected="true" data-sub="pl-bingo">Bingo</button>
-      <button type="button" role="tab" aria-selected="false" data-sub="pl-draft">Draft</button>
+      <!-- Draft and Duets were never used in the first two months (0 picks, 0 posts), so they're off the phone. Remove "hidden" to bring one back. -->
+      <button type="button" role="tab" aria-selected="false" data-sub="pl-draft" hidden>Draft</button>
       <button type="button" role="tab" aria-selected="false" data-sub="pl-dares">Dares</button>
-      <button type="button" role="tab" aria-selected="false" data-sub="pl-duets">Duets</button>
+      <button type="button" role="tab" aria-selected="false" data-sub="pl-duets" hidden>Duets</button>
     </div>
     <div class="sub on" id="pl-bingo">
       <div class="kb" id="bingo"></div>
@@ -1338,7 +1339,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   let lineOpen = false;
   function lineDropdown(items, starts, paid, at, endAt) {
     const d = el("details", "line-all"); d.open = lineOpen;
-    d.addEventListener("toggle", () => { lineOpen = d.open; });
+    d.addEventListener("toggle", () => { lineOpen = d.open; if (d.open) track("line"); });
     const sm = el("summary");
     sm.append(el("span", null, at >= 0 ? "See the whole line · you're #" + (at + 1) : "See the whole line (" + items.length + ")"), el("span", "chev", "▾"));
     const ol = el("ol", "line-list");
@@ -1711,6 +1712,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   let deviceId = store.get(DEV_KEY);
   if (!/^[a-f0-9]{32}$/.test(deviceId || "")) { const a = new Uint8Array(16); crypto.getRandomValues(a); deviceId = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); store.set(DEV_KEY, deviceId); }
+  $("cam-btn").addEventListener("click", () => track("camera"));
   $("cam-btn").addEventListener("click", () => OkeCam.open({ now: () => camNow, venue: { name: VENUE.name, url: (location.host || "okenight.com") + VENUE.path.replace(/\/$/, "") } }));
   let rx = { play: null, counts: {}, mine: {}, blockedUntil: 0, closed: false, lastTap: 0, msgT: 0, pollT: 0 };
   const RX = OkeAwards.REACTIONS, RX_BY = new Map(RX.map((x) => [x.k, x]));
@@ -2119,6 +2121,16 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     }
   }
 
+  // ---------- anonymous visit counts (visits_api.js) ----------
+  // The first time each section is opened on this page load, tell the server. It keeps a scrambled, nightly
+  // code of this phone's random ID, never the ID itself. Not on the demo night.
+  const tracked = new Set();
+  function track(tab) {
+    if (!tab || tracked.has(tab) || VENUE.slug === "demo") return;
+    tracked.add(tab);
+    try { fetch("api/visit", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ dev: deviceId, tab, app: window.OKE_APP ? 1 : 0 }) }).catch(() => {}); } catch (e) {}
+  }
+
   // ---------- tabs ----------
   const tabs = ["tonight", "songs", "play", "awards", "singers"];
   // Old links (#bingo, #records) and the sub-views they now live in.
@@ -2128,6 +2140,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
     if (OLD[name]) { const [t, sub] = OLD[name]; pickSub(sub); name = t; }
     tabs.forEach((t) => { $("t-" + t).setAttribute("aria-selected", String(t === name)); $("p-" + t).classList.toggle("on", t === name); });
     if (name === "songs" && songbook) songbook.start();
+    track(name); { const sub = document.querySelector("#p-" + name + ' .seg button[aria-selected="true"]'); if (sub) track(sub.dataset.sub); }
     if (location.hash.slice(1) !== name) history.replaceState(null, "", name === "tonight" ? location.pathname : "#" + name);
     window.scrollTo(0, 0);
   }
@@ -2155,8 +2168,9 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   $("search-clear").addEventListener("click", () => { $("search").value = ""; singerLimit = 40; renderSingers(); $("search").focus(); });
   document.querySelectorAll(".seg").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     seg.querySelectorAll("button").forEach((x) => { const on = x === b; x.setAttribute("aria-selected", String(on)); $(x.dataset.sub).classList.toggle("on", on); });
+    track(b.dataset.sub);
   })));
-  { const h = location.hash.slice(1); if (tabs.includes(h) || OLD[h]) show(h); }
+  { const h = location.hash.slice(1); if (tabs.includes(h) || OLD[h]) show(h); else track("tonight"); }
   $("find-me").addEventListener("click", () => { show("singers"); $("search").focus(); });
   let st; $("search").addEventListener("input", () => { clearTimeout(st); st = setTimeout(() => { singerLimit = 40; songLimit = 30; renderSingers(); }, 120); });
 
@@ -2470,7 +2484,7 @@ button.tip-item { width: 100%; font: inherit; text-align: left; cursor: pointer;
   $("tip-btn").addEventListener("click", () => {
     if (!tipWays().length) return;
     renderTips();
-    tipDlg.showModal();
+    tipDlg.showModal(); track("tips");
   });
   $("tip-close").addEventListener("click", () => tipDlg.close());
 
