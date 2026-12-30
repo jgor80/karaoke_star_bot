@@ -46,6 +46,12 @@ binding = "AI"
 # binding = "STYLED"
 # bucket_name = "okenight-styled"
 
+# Emails each "bring Oke Night to your bar" lead to the owner (leads_api.js). okenight.com must be onboarded
+# under Email Service > Email Sending in the Cloudflare dashboard. Senders are limited to this one address.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["leads@okenight.com"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "karaoke-stats"
@@ -54,7 +60,7 @@ database_id = "61453b2b-22e8-480d-a1ac-a6db72aa29a9"
 # Serve bingo.js, fun.js, awards.js, songs.js and drafts.js to browsers as a file instead of bundling it into the Worker.
 [[rules]]
 type = "Text"
-globs = ["**/bingo.js", "**/fun.js", "**/awards.js", "**/songs.js", "**/drafts.js", "**/art.js", "**/duets.js", "**/picker.js", "**/pwa/sw.js", "**/*.webmanifest"]
+globs = ["**/bingo.js", "**/fun.js", "**/awards.js", "**/songs.js", "**/drafts.js", "**/art.js", "**/duets.js", "**/picker.js", "**/cam.js", "**/pwa/sw.js", "**/*.webmanifest"]
 fallthrough = true
 
 # App icons (src/pwa/*.png), served as-is by the Worker.
